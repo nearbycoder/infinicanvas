@@ -122,8 +122,12 @@ test("two people can sign up, draw together, discuss, restore, and reopen a priv
     await b.getByRole("button", { name: "Comments", exact: true }).click();
     await b.getByPlaceholder("Write a comment…").fill("Ready for review");
     await b.getByRole("button", { name: "Post comment" }).click();
+    // The compose textarea also contains the draft text until the POST succeeds.
+    // Wait for the entry returned by the board before opening it as the owner.
     await expect(
-      b.getByText("Ready for review", { exact: true }),
+      b
+        .locator(".ic-comment-entry")
+        .getByText("Ready for review", { exact: true }),
     ).toBeVisible();
     await closeDialog(b);
     await a.getByRole("button", { name: "Comments", exact: true }).click();
@@ -168,7 +172,9 @@ test("two people can sign up, draw together, discuss, restore, and reopen a priv
       "/api/boards/" + boardId + "/thumbnail",
     );
     await expect(thumbnail).toBeOK();
-    await expect(a.locator(".ic-board-preview img.is-ready").first()).toBeVisible();
+    await expect(
+      a.locator(".ic-board-preview img.is-ready").first(),
+    ).toBeVisible();
     expect(thumbnail.headers()["content-type"]).toContain("image/svg+xml");
     await a.getByRole("button", { name: "Actions for Design review" }).click();
     await a.getByRole("button", { name: "Duplicate", exact: true }).click();
