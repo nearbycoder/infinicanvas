@@ -167,6 +167,8 @@ test("two people can sign up, draw together, discuss, restore, and reopen a priv
     const thumbnail = await owner.request.get(
       "/api/boards/" + boardId + "/thumbnail",
     );
+    await expect(thumbnail).toBeOK();
+    await expect(a.locator(".ic-board-preview img.is-ready").first()).toBeVisible();
     expect(thumbnail.headers()["content-type"]).toContain("image/svg+xml");
     await a.getByRole("button", { name: "Actions for Design review" }).click();
     await a.getByRole("button", { name: "Duplicate", exact: true }).click();
