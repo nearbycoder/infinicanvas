@@ -49,7 +49,7 @@ export default function BoardComments({
     let active = true;
     async function poll() {
       try {
-        if (active && !document.hidden) await refresh();
+        await refresh();
       } catch (e) {
         if (active) setError(errorMessage(e));
       } finally {
@@ -57,10 +57,15 @@ export default function BoardComments({
       }
     }
     void poll();
-    const timer = window.setInterval(poll, 5000);
+    const pollVisible = () => {
+      if (!document.hidden) void poll();
+    };
+    const timer = window.setInterval(pollVisible, 5000);
+    document.addEventListener("visibilitychange", pollVisible);
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", pollVisible);
     };
   }, [refresh]);
 
