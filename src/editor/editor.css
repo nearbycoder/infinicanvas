@@ -38,3 +38,173 @@
   font: inherit;
   cursor: pointer;
 }
+.canvas-navigator {
+  --nav-ink: #263a2e;
+  position: absolute;
+  right: 3.8rem;
+  bottom: 1rem;
+  z-index: 3;
+  font:
+    14px/1.35 "Geist Variable",
+    system-ui,
+    sans-serif;
+  color: var(--nav-ink);
+}
+.canvas-navigator * {
+  box-sizing: border-box;
+}
+.canvas-navigator button,
+.canvas-navigator input {
+  font: inherit;
+  color: inherit;
+}
+.canvas-navigator button {
+  cursor: pointer;
+}
+.canvas-navigator button:focus-visible,
+.canvas-navigator input:focus-visible {
+  outline: 2px solid #54804d;
+  outline-offset: 2px;
+}
+.canvas-navigator > button,
+.canvas-navigator-panel {
+  border: 1px solid #d9e0d7;
+  background: #fff;
+  box-shadow: 0 2px 8px #2a392714;
+  border-radius: 9px;
+}
+.canvas-navigator > button {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  font-weight: 560;
+}
+.canvas-navigator-panel {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  right: 0;
+  width: min(308px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 150px);
+  overflow: auto;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.canvas-navigator-panel button {
+  background: #f4f6f1;
+  border: 1px solid #dbe2d8;
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+.canvas-navigator-panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.canvas-navigator-heading,
+.canvas-nav-pages,
+.canvas-nav-actions,
+.canvas-nav-coords {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.canvas-navigator-heading button {
+  padding: 0 7px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.canvas-navigator-panel .canvas-map {
+  padding: 0;
+  display: block;
+  width: 100%;
+  border: 1px solid #dce4d9;
+  cursor: crosshair;
+  background: #f1f5ee;
+}
+.canvas-map canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+}
+.canvas-nav-actions button,
+.canvas-nav-pages button {
+  font-size: 12px;
+}
+.canvas-nav-coords label {
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-weight: 550;
+}
+.canvas-nav-coords input,
+.canvas-nav-search input {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #d8ded4;
+  border-radius: 5px;
+  padding: 4px 6px;
+  background: #fff;
+}
+.canvas-nav-search {
+  display: grid;
+  gap: 3px;
+  font-weight: 550;
+}
+.canvas-nav-search input {
+  font-weight: 400;
+}
+.canvas-nav-objects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.canvas-nav-objects > li > button {
+  width: 100%;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px;
+  text-align: left;
+}
+.canvas-nav-objects > li > button:hover {
+  background: #edf3e8;
+}
+.canvas-nav-objects span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.canvas-nav-objects small {
+  flex-shrink: 0;
+  color: #5e695f;
+  font-variant-numeric: tabular-nums;
+}
+.canvas-nav-help {
+  color: #5d685e;
+}
+@media (max-width: 720px) {
+  .canvas-navigator {
+    right: 0.65rem;
+    bottom: 4rem;
+  }
+  .canvas-navigator-panel {
+    max-height: calc(100dvh - 185px);
+  }
+  .canvas-navigator > button span {
+    display: none;
+  }
+  .canvas-navigator > button {
+    width: 36px;
+    justify-content: center;
+    padding: 0;
+  }
+}

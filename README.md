@@ -14,6 +14,31 @@ In Account settings you can change your password and generate a single-use recov
 - Create named versions and restore an earlier drawing. Restoring first saves a backup of the current drawing. Each board keeps its twelve most recent versions.
 - An open editor keeps pending changes in IndexedDB under the signed-in user and board. It retries after a connection interruption and shows the save state in the toolbar.
 
+## Connect an AI agent
+
+Open [Agent connections](https://infinicanvas.click/agents). The remote MCP server runs at `https://infinicanvas.click/mcp` using Streamable HTTP. Add the URL to your MCP client, sign in to InfiniCanvas, and choose read-only or read-and-edit access on the consent screen.
+
+For Codex CLI:
+
+```sh
+codex mcp add infinicanvas --url https://infinicanvas.click/mcp
+codex mcp login infinicanvas
+```
+
+For clients configured with a static bearer token, generate a named personal token on the Agent connections page and set the client’s `Authorization` header to `Bearer <token>`. Personal tokens expire after 90 days. Connections can be revoked from that page at any time. Changing or recovering your password also revokes the account’s agent connections.
+
+Try asking your agent: “Create a board called Release flow. Draw Plan, Review, and Ship, connect them with arrows, and give me the board link.” Agent edits appear in open editors and remain editable by hand.
+
+| Tool | Operation |
+| --- | --- |
+| `list_boards` | Find accessible boards by name, with pagination. |
+| `create_board` | Create a private board and return its URL. |
+| `read_board` | Read drawing objects and their revisions in pages. |
+| `draw_elements` | Create, update, or delete shapes and text in atomic batches. Use stable object IDs for labels and bound connectors, and reuse the request ID when retrying. |
+| `rename_board` | Change the title of a board you can edit. |
+
+The OAuth server supports dynamic client registration, authorization codes with S256 PKCE, and rotating refresh tokens. The effective permissions of every tool call are limited by both the connection scope and the user's current board role.
+
 ## Architecture
 
 The production domain serves the React app on Vercel and forwards HTTP API requests to a Cloudflare Worker. The sign-in gateway authenticates the visitor IP it forwards so rate limits apply per visitor. The same Worker can also serve the built app directly.
@@ -22,7 +47,9 @@ Cloudflare D1 stores accounts, salted PBKDF2 password hashes, hashed sessions an
 
 Each board has a SQLite-backed Durable Object. It serializes accepted element changes, stores image data in chunks, broadcasts updates over hibernatable WebSockets, and keeps board comments and versions. Element versions and nonces resolve concurrent changes deterministically. Removing access or signing out closes affected connections.
 
-The coordinate space allows panning in any direction. Storage limits per board are 16 MiB for the serialized drawing and images, 2 MiB per embedded image, and 512 KiB per element. Deleted elements retain revision information for synchronization. A board supports up to 500 comments and replies. Personal library customization is local to the browser.
+The canvas has no fixed page edges. Drag with Space to pan, or open **Navigate** to jump to an object or world coordinate, use the overview map, fit the drawing, or return to the origin. The editor remembers the camera separately for each user and board in that browser.
+
+Clients load boards in bounded WebSocket pages. There is no application-level 16 MiB limit on total board size. Device memory, numeric precision, and the [Cloudflare Durable Objects storage limits](https://developers.cloudflare.com/durable-objects/platform/limits/) still apply. Each embedded image can be up to 2 MiB and each element up to 512 KiB. Deleted elements retain revision information for synchronization. A board supports up to 500 comments and replies. Personal library customization is local to the browser.
 
 ## Run locally
 
@@ -44,7 +71,7 @@ npm test
 npm run build
 ```
 
-With the local server running, `npx playwright install chromium` and `npm run test:e2e` exercise signup, invitations, synchronized drawing, comments, restore, and reload in two browser sessions.
+With the local server running, `npx playwright install chromium` and `npm run test:e2e` exercise signup, invitations, synchronized drawing, OAuth agent connections, distant canvas regions, and reopening a board larger than 16 MiB.
 
 The checked-in Wrangler and Vercel configuration targets the published service. For another deployment, create a D1 database, replace its identifier in `wrangler.jsonc`, and change the origins in the Worker, Vercel rewrites, and sign-in gateway. Keep the same random `AUTH_PROXY_SECRET` in Cloudflare Worker secrets and Vercel production environment variables. A single-origin Worker deployment can omit the gateway.
 

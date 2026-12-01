@@ -5,6 +5,7 @@ import { Avatar, Brand, ErrorText, Icon } from "./primitives";
 import { TemplateArt } from "./Diagrams";
 import BoardThumbnail from "./BoardThumbnail";
 import BoardDialog from "./BoardDialogs";
+import AgentConnections from "./AgentConnections";
 import AccountSettings from "./AccountSettings";
 import type { DialogState } from "./BoardDialogs";
 
@@ -29,6 +30,13 @@ const sections = [
     nav: "Templates",
     icon: "templates",
     path: "/templates",
+  },
+  {
+    id: "agents",
+    title: "Agent connections",
+    nav: "Agent connections",
+    icon: "link",
+    path: "/agents",
   },
 ] as const;
 const lastEdited = new Intl.DateTimeFormat(undefined, {
@@ -243,7 +251,8 @@ export default function Workspace({
         : b.updatedAt.localeCompare(a.updatedAt),
     );
   const isGallery = section.id === "templates";
-  const showTemplates = section.id !== "shared";
+  const agents = section.id === "agents";
+  const showTemplates = section.id !== "shared" && !agents;
   return (
     <div className="ic-workspace">
       {drawer && (
@@ -332,21 +341,26 @@ export default function Workspace({
           <div>
             <h1>{section.title}</h1>
             <p>
-              {isGallery
-                ? "Choose a starting point for your next board."
-                : section.id === "shared"
-                  ? "Boards other people have shared with you."
-                  : "Create, organize, and share your boards."}
+              {agents
+                ? "Give your agents access to your boards."
+                : isGallery
+                  ? "Choose a starting point for your next board."
+                  : section.id === "shared"
+                    ? "Boards other people have shared with you."
+                    : "Create, organize, and share your boards."}
             </p>
           </div>
-          <button
-            className="ic-btn ic-primary"
-            onClick={() => setDialog({ kind: "create", template: "blank" })}
-          >
-            <Icon name="plus" size={17} />
-            New board
-          </button>
+          {!agents && (
+            <button
+              className="ic-btn ic-primary"
+              onClick={() => setDialog({ kind: "create", template: "blank" })}
+            >
+              <Icon name="plus" size={17} />
+              New board
+            </button>
+          )}
         </header>
+        {agents && <AgentConnections />}
         {showTemplates && (
           <section
             className={"ic-template-section" + (isGallery ? " ic-gallery" : "")}
@@ -370,7 +384,7 @@ export default function Workspace({
             </div>
           </section>
         )}
-        {!isGallery && (
+        {!isGallery && !agents && (
           <section className="ic-boards-section" aria-label="Board library">
             <div className="ic-boards-heading">
               <h2>

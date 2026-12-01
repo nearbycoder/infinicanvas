@@ -2,11 +2,21 @@ import { DurableObject } from "cloudflare:workers";
 import { handleClone, clearCloneExports } from "./clone";
 import { renderThumbnail } from "./thumbnail";
 import { Discussion } from "./discussion";
+import { AgentScene, AgentSceneError } from "./agent-scene";
+import { getLiveAgentRole } from "./agent-auth";
 import { getLiveRole } from "./auth";
 import { MAX_FRAME, record, Scene, SceneError } from "./scene";
+import {
+  beginSnapshot,
+  snapshotPage,
+  LEGACY_SCENE_BYTES,
+  type SnapshotCursor,
+} from "./snapshot";
 
 interface Peer {
   peerId: string;
+  paged?: boolean;
+  snapshot?: { id: string; cursor: SnapshotCursor };
   userId: string;
   email: string;
   boardId: string;
@@ -22,6 +32,7 @@ function closeSocket(ws: WebSocket, code: number, reason: string) {
 export class BoardRoom extends DurableObject<{ DB: D1Database }> {
   private scene: Scene;
   private discussion: Discussion;
+  private agentScene: AgentScene;
   private lastTouched = 0;
   private lastAuthorized = new WeakMap<WebSocket, number>();
   private lastPointer = new WeakMap<WebSocket, number>();
@@ -30,6 +41,7 @@ export class BoardRoom extends DurableObject<{ DB: D1Database }> {
     super(ctx, env);
     this.scene = new Scene(ctx.storage);
     this.discussion = new Discussion(ctx.storage.sql);
+    this.agentScene = new AgentScene(ctx.storage, this.scene);
     this.ctx.setWebSocketAutoResponse(
       new WebSocketRequestResponsePair("ping", "pong"),
     );
@@ -39,6 +51,45 @@ export class BoardRoom extends DurableObject<{ DB: D1Database }> {
     const { pathname } = new URL(request.url);
     const json = (body: unknown, status = 200) =>
       Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+    if (pathname === "/agent/scene" || pathname === "/agent/draw") {
+      const write = pathname === "/agent/draw";
+      if (request.method !== (write ? "POST" : "GET"))
+        return json({ error: "Method not allowed." }, 405);
+      const userId = request.headers.get("X-User-Id"),
+        boardId = request.headers.get("X-Board-Id"),
+        tokenId = request.headers.get("X-Agent-Token-Id");
+      if (!userId || !boardId || !tokenId)
+        return json({ error: "Agent authorization required." }, 403);
+      try {
+        const input = write
+          ? await this.agentScene.prepare(await request.json())
+          : null;
+        const role = await getLiveAgentRole(
+          this.env.DB,
+          boardId,
+          tokenId,
+          userId,
+          write,
+        );
+        if (!role || (write && role === "viewer"))
+          return json({ error: "Board access denied." }, 403);
+        if (!input)
+          return json(this.agentScene.read(new URL(request.url).searchParams));
+        const { result, changes } = this.agentScene.apply(userId, input);
+        if (changes.length) {
+          this.broadcast({ type: "update", elements: changes, files: {} });
+          this.touch(boardId);
+        }
+        return json(result);
+      } catch (error) {
+        if (error instanceof SceneError || error instanceof SyntaxError)
+          return json(
+            { error: error.message },
+            error instanceof AgentSceneError ? error.status : 400,
+          );
+        throw error;
+      }
+    }
     if (pathname.startsWith("/clone/"))
       return handleClone(request, this.ctx.storage);
     if (pathname === "/thumbnail" && request.method === "GET")
@@ -74,7 +125,15 @@ export class BoardRoom extends DurableObject<{ DB: D1Database }> {
           );
         }
         this.scene.restore(pathname.split("/")[2], author);
-        this.broadcast({ type: "snapshot", ...this.scene.snapshot() });
+        for (const socket of this.ctx.getWebSockets()) {
+          const peer = socket.deserializeAttachment() as Peer | null;
+          if (
+            peer &&
+            peer.expires > Date.now() &&
+            socket.readyState === WebSocket.OPEN
+          )
+            this.sendSnapshot(socket, peer);
+        }
         this.touch(request.headers.get("X-Board-Id"));
         return json({ ok: true });
       } catch (error) {
@@ -90,6 +149,7 @@ export class BoardRoom extends DurableObject<{ DB: D1Database }> {
           closeSocket(ws, 4403, "Board deleted");
         this.scene.clear();
         this.discussion.clear();
+        this.agentScene.clear();
         clearCloneExports(this.ctx.storage.sql);
       } else if (
         pathname === "/access" ||
@@ -124,6 +184,7 @@ export class BoardRoom extends DurableObject<{ DB: D1Database }> {
       return json({ error: "WebSocket required." }, 426);
     const peer: Peer = {
       peerId: crypto.randomUUID(),
+      paged: request.headers.get("X-Snapshot-Protocol") === "2",
       userId: request.headers.get("X-User-Id") ?? "",
       email: request.headers.get("X-User-Email") ?? "",
       boardId: request.headers.get("X-Board-Id") ?? "",
@@ -161,8 +222,72 @@ export class BoardRoom extends DurableObject<{ DB: D1Database }> {
       return json({ error: "Board access changed." }, 403);
     }
     this.lastAuthorized.set(server, Date.now());
-    server.send(JSON.stringify({ type: "snapshot", ...this.scene.snapshot() }));
+    this.sendSnapshot(server, peer);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  private sendPage(ws: WebSocket, peer: Peer) {
+    const snapshot = peer.snapshot;
+    if (!snapshot) return;
+    const page = snapshotPage(this.ctx.storage.sql, snapshot.cursor);
+    if (!page.more) delete peer.snapshot;
+    ws.serializeAttachment(peer);
+    ws.send(
+      JSON.stringify({ type: "snapshot", snapshotId: snapshot.id, ...page }),
+    );
+  }
+
+  private sendSnapshot(ws: WebSocket, peer: Peer) {
+    const sql = this.ctx.storage.sql;
+    if (peer.paged) {
+      peer.snapshot = { id: crypto.randomUUID(), cursor: beginSnapshot(sql) };
+      ws.serializeAttachment(peer);
+      ws.send(
+        JSON.stringify({
+          type: "snapshot",
+          snapshotId: peer.snapshot.id,
+          more: true,
+          elements: [],
+          files: {},
+        }),
+      );
+      return;
+    }
+    // Old tabs understand snapshot followed by ordinary live updates but
+    // have no paging handshake. Bound their outgoing queue to the largest
+    // board that the previous release allowed; larger boards require reload.
+    if (
+      sql
+        .exec<{ bytes: number }>("SELECT bytes FROM scene_size WHERE id=1")
+        .one().bytes > LEGACY_SCENE_BYTES
+    ) {
+      ws.send(
+        JSON.stringify({
+          type: "error",
+          message: "Reload this tab to open a large board.",
+        }),
+      );
+      closeSocket(ws, 4410, "Reload for large-board support");
+      return;
+    }
+    const cursor = beginSnapshot(sql);
+    let first = true;
+    do {
+      const { elements, files, more } = snapshotPage(
+        sql,
+        cursor,
+        3.5 * 1024 * 1024,
+      );
+      ws.send(
+        JSON.stringify({
+          type: first ? "snapshot" : "update",
+          elements,
+          files,
+        }),
+      );
+      first = false;
+      if (!more) break;
+    } while (ws.readyState === WebSocket.OPEN);
   }
 
   async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer) {
@@ -180,6 +305,15 @@ export class BoardRoom extends DurableObject<{ DB: D1Database }> {
     try {
       const message: unknown = JSON.parse(data);
       if (!record(message)) throw new SceneError("Invalid message.");
+      if (message.type === "snapshot-next") {
+        if (
+          peer.paged &&
+          peer.snapshot &&
+          message.snapshotId === peer.snapshot.id
+        )
+          this.sendPage(ws, peer);
+        return;
+      }
       if (message.type === "presence") {
         if (
           data.length > 16384 ||

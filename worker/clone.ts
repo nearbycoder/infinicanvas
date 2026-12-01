@@ -125,7 +125,6 @@ async function importSnapshot(
   let elementCount = 0;
   let fileParts = 0;
   let bytes = 0;
-  let totalWireBytes = 0;
   let complete = false;
   function writeLine(line: string) {
     if (complete || line.length > 2 * MIB)
@@ -168,8 +167,6 @@ async function importSnapshot(
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      totalWireBytes += value.byteLength;
-      if (totalWireBytes > 64 * MIB) throw new Error("Invalid copy size.");
       // A service binding may combine upstream chunks. Decode bounded slices so
       // the board's size cannot dictate the working set of a parser or transaction.
       for (let offset = 0; offset < value.byteLength; offset += 64 * 1024) {

@@ -4,9 +4,18 @@ export const config = { runtime: "edge" };
 
 export default async function handler(request) {
   const action = new URL(request.url).searchParams.get("action");
+  if (action === "mcp-register" && request.method === "OPTIONS")
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+      },
+    });
   if (
     request.method !== "POST" ||
-    !["signup", "login", "recover"].includes(action)
+    !["signup", "login", "recover", "mcp-register"].includes(action)
   ) {
     return Response.json(
       { error: "Unsupported sign-in action." },
@@ -27,7 +36,8 @@ export default async function handler(request) {
     headers.set("X-Infinicanvas-Proxy", process.env.AUTH_PROXY_SECRET);
   }
   return fetch(
-    "https://infinicanvas.nearbycoder.workers.dev/api/auth/" + action,
+    "https://infinicanvas.nearbycoder.workers.dev" +
+      (action === "mcp-register" ? "/oauth/register" : "/api/auth/" + action),
     {
       method: "POST",
       headers,

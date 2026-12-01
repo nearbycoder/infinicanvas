@@ -7,6 +7,7 @@ async function createHarness(t) {
   const worker = `
     import { DurableObject } from "cloudflare:workers";
     import { Scene } from "./worker/scene";
+    import { beginSnapshot, snapshotPage } from "./worker/snapshot";
     export class Drawing extends DurableObject {
       constructor(ctx, env) { super(ctx, env); this.scene = new Scene(ctx.storage); }
       async fetch(request) {
@@ -15,7 +16,20 @@ async function createHarness(t) {
         try {
           switch (command) {
             case "/apply": return Response.json(this.scene.apply(body.elements, body.files));
-            case "/snapshot": return Response.json(this.scene.snapshot());
+            case "/page": {
+              const cursor=body.cursor || beginSnapshot(this.ctx.storage.sql);
+              const page=snapshotPage(this.ctx.storage.sql,cursor);
+              return Response.json({...page,cursor});
+            }
+            case "/snapshot": {
+              const cursor=beginSnapshot(this.ctx.storage.sql);
+              const page=snapshotPage(this.ctx.storage.sql,cursor);
+              while (page.more) {
+                const next=snapshotPage(this.ctx.storage.sql,cursor);
+                page.elements.push(...next.elements); Object.assign(page.files,next.files); page.more=next.more;
+              }
+              return Response.json({elements:page.elements,files:page.files});
+            }
             case "/versions": return Response.json(this.scene.versions());
             case "/size": return Response.json({
               bytes:this.ctx.storage.sql.exec("SELECT bytes FROM scene_size WHERE id=1").one().bytes,
@@ -196,34 +210,43 @@ test("Durable Object scene persistence", async (t) => {
   );
 
   await t.test(
-    "near-limit boards remain writable after an oversized transaction is rejected",
+    "large boards grow beyond 16 MiB and hydrate in bounded pages",
     async () => {
-      const room = board("quota");
-      const data = "x".repeat(500_000);
-      for (let start = 0; start < 32; start += 8) {
-        const group = Array.from({ length: 8 }, (_, i) => ({
+      const room = board("large-board");
+      const data = "x".repeat(495000);
+      for (let start = 0; start < 40; start += 5) {
+        const shapes = Array.from({ length: 5 }, (_, i) => ({
           ...box,
-          data,
           id: "shape-" + (start + i),
+          x: (start + i) % 2 ? 1_500_000 : -1_500_000,
+          y: (start + i) * 50,
+          data,
         }));
-        await apply(room, group);
+        await apply(room, shapes);
       }
-      const previous = await room("size");
-      assert.equal(previous.count, 32);
-      await room(
-        "apply",
-        {
-          elements: [
-            { ...box, id: "one-more", data },
-            { ...box, id: "over-quota", data },
-          ],
-          files: {},
-        },
-        400,
-      );
-      assert.deepEqual(await room("size"), previous);
-      await apply(room, [box]);
-      assert.equal((await room("size")).count, previous.count + 1);
+      const size = await room("size");
+      assert.ok(size.bytes > 16 * 1024 * 1024);
+      let cursor,
+        first = true;
+      const ids = new Set();
+      do {
+        const page = await room("page", { cursor });
+        assert.ok(Buffer.byteLength(JSON.stringify(page)) < 1024 * 1024);
+        page.elements.forEach((e) => ids.add(e.id));
+        cursor = page.cursor;
+        if (first) {
+          await apply(room, [{ ...box, id: "after-start", x: 9_000_000 }]);
+          first = false;
+        }
+        if (!page.more) break;
+      } while (true);
+      assert.equal(ids.size, 40);
+      assert.equal(ids.has("after-start"), false);
+      const checkpoint = await room("save", { name: "Across the canvas" });
+      await apply(room, [{ ...box, id: "shape-0", version: 2, x: 0 }]);
+      await room("restore", { id: checkpoint.id });
+      const page = await room("page");
+      assert.equal(page.elements[0].x, -1_500_000);
     },
   );
 

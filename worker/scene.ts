@@ -8,7 +8,6 @@ export { record };
 export type { SceneElement };
 const MIB = 1024 * 1024;
 export const MAX_FRAME = 4 * MIB;
-const MAX_SCENE = 16 * MIB;
 const MAX_ELEMENT = 512 * 1024;
 const MAX_FILE = 2 * MIB;
 const utf8 = new TextEncoder();
@@ -46,34 +45,12 @@ export class Scene {
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS elements (id TEXT PRIMARY KEY, version INTEGER NOT NULL, nonce INTEGER NOT NULL, body TEXT NOT NULL, bytes INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS file_parts (file_id TEXT NOT NULL, part INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(file_id,part));
+      CREATE INDEX IF NOT EXISTS file_starts ON file_parts(part) WHERE part=0;
       CREATE TABLE IF NOT EXISTS scene_size (id INTEGER PRIMARY KEY CHECK (id=1), bytes INTEGER NOT NULL);
       INSERT OR IGNORE INTO scene_size VALUES(1,0);
       CREATE TABLE IF NOT EXISTS versions (id TEXT PRIMARY KEY, name TEXT NOT NULL, createdAt TEXT NOT NULL, author TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS saved_elements (version_id TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(version_id,id));
     `);
-  }
-
-  snapshot() {
-    const elements = Array.from(
-      this.sql.exec<{ body: string }>(
-        "SELECT body FROM elements ORDER BY rowid",
-      ),
-      (row) => JSON.parse(row.body) as SceneElement,
-    );
-    // Individual SQLite rows stay below the provider's 2 MB limit.
-    const parts = new Map<string, string[]>();
-    for (const { file_id, body } of this.sql.exec<{
-      file_id: string;
-      body: string;
-    }>("SELECT file_id, body FROM file_parts ORDER BY file_id,part")) {
-      const chunks = parts.get(file_id) ?? [];
-      chunks.push(body);
-      parts.set(file_id, chunks);
-    }
-    const files = Object.fromEntries(
-      Array.from(parts, ([id, chunks]) => [id, JSON.parse(chunks.join(""))]),
-    );
-    return { elements, files };
   }
 
   apply(elements: unknown, files: unknown) {
@@ -184,13 +161,7 @@ export class Scene {
 
   private adjustSize(delta: number) {
     if (!delta) return;
-    const { bytes } = this.sql
-      .exec<{
-        bytes: number;
-      }>("UPDATE scene_size SET bytes=bytes+? WHERE id=1 RETURNING bytes", delta)
-      .one();
-    if (bytes > MAX_SCENE)
-      throw new SceneError("This board has reached its 16 MiB storage limit.");
+    this.sql.exec("UPDATE scene_size SET bytes=bytes+? WHERE id=1", delta);
   }
 
   versions() {
@@ -205,7 +176,7 @@ export class Scene {
     return this.storage.transactionSync(() => this.checkpoint(name, author));
   }
 
-  private checkpoint(name: string, author: string) {
+  private checkpoint(name: string, author: string, prune = true) {
     const version = {
       id: crypto.randomUUID(),
       name,
@@ -223,6 +194,11 @@ export class Scene {
       "INSERT INTO saved_elements SELECT ?,id,body FROM elements",
       version.id,
     );
+    if (prune) this.pruneVersions();
+    return version;
+  }
+
+  private pruneVersions() {
     // Files are content-addressed and retained by the board across checkpoints.
     this.sql.exec(
       "DELETE FROM saved_elements WHERE version_id IN (SELECT id FROM versions ORDER BY rowid DESC LIMIT -1 OFFSET 12)",
@@ -230,7 +206,6 @@ export class Scene {
     this.sql.exec(
       "DELETE FROM versions WHERE id IN (SELECT id FROM versions ORDER BY rowid DESC LIMIT -1 OFFSET 12)",
     );
-    return version;
   }
 
   restore(versionId: string, author: string) {
@@ -240,44 +215,27 @@ export class Scene {
           .length
       )
         throw new SceneError("Version no longer available.");
-      const previous = new Map(
-        Array.from(
-          this.sql.exec<{ id: string; body: string }>(
-            "SELECT id,body FROM saved_elements WHERE version_id=?",
-            versionId,
-          ),
-          (row) => [row.id, JSON.parse(row.body) as SceneElement],
-        ),
+      // Leave the requested checkpoint in place until its rows have been read,
+      // even when creating the backup temporarily exceeds our 12-version window.
+      this.checkpoint("Before restore", author, false);
+      this.sql.exec(
+        `
+        UPDATE elements AS e SET
+          body=json_set(COALESCE((SELECT s.body FROM saved_elements s WHERE s.version_id=?1 AND s.id=e.id),
+                                 json_set(e.body,'$.isDeleted',json('true'))),
+                        '$.version', e.version+1, '$.versionNonce', (e.nonce+1) & 2147483647, '$.updated', ?2),
+          version=e.version+1, nonce=(e.nonce+1) & 2147483647
+        WHERE e.body != COALESCE((SELECT s.body FROM saved_elements s WHERE s.version_id=?1 AND s.id=e.id),
+                                 json_set(e.body,'$.isDeleted',json('true')))
+      `,
+        versionId,
+        Date.now(),
       );
-      this.checkpoint("Before restore", author);
-      let difference = 0;
-      // Tombstones persist, so late clients cannot resurrect elements omitted by the checkpoint.
-      for (const current of this.sql
-        .exec<ElementRow>("SELECT id,version,nonce,body,bytes FROM elements")
-        .toArray()) {
-        const saved = previous.get(current.id);
-        const target: SceneElement = saved ?? {
-          ...JSON.parse(current.body),
-          isDeleted: true,
-        };
-        if (current.body === JSON.stringify(target)) continue;
-        target.version = current.version + 1;
-        target.versionNonce =
-          crypto.getRandomValues(new Uint32Array(1))[0] >>> 1;
-        target.updated = Date.now();
-        const body = JSON.stringify(target);
-        const bytes = utf8.encode(body).length;
-        this.sql.exec(
-          "UPDATE elements SET body=?,version=?,nonce=?,bytes=? WHERE id=?",
-          body,
-          target.version,
-          target.versionNonce,
-          bytes,
-          current.id,
-        );
-        difference += bytes - current.bytes;
-      }
-      this.adjustSize(difference);
+      this.sql.exec("UPDATE elements SET bytes=length(CAST(body AS BLOB))");
+      this.sql
+        .exec(`UPDATE scene_size SET bytes=COALESCE((SELECT SUM(bytes) FROM elements),0)
+        + COALESCE((SELECT SUM(length(CAST(body AS BLOB))) FROM file_parts),0) WHERE id=1`);
+      this.pruneVersions();
     });
   }
 

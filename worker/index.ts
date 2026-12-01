@@ -1,3 +1,14 @@
+import { accountConnections, DAY } from "./agent-auth";
+import { consent, oauth } from "./agent-oauth";
+import { handleMcp } from "./mcp";
+import {
+  getBoard,
+  titleFrom,
+  room,
+  boards,
+  renameBoard,
+  type Board,
+} from "./boards";
 import { accountPassword, type RoomSession } from "./account";
 import {
   ApiError,
@@ -23,52 +34,6 @@ export interface Env {
   PUBLIC_APP_ORIGIN?: string;
   PUBLIC_SOCKET_ORIGIN?: string;
   AUTH_PROXY_SECRET?: string;
-}
-
-interface Board {
-  id: string;
-  title: string;
-  template: string | null;
-  role: BoardRole;
-  ownerEmail: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-const boardProjection = `
-  b.id AS id, b.title, b.template, u.email AS ownerEmail,
-  b.created_at AS createdAt, b.updated_at AS updatedAt
-`;
-
-async function getBoard(
-  db: D1Database,
-  id: string,
-  userId: string,
-): Promise<Board> {
-  const board = await db
-    .prepare(
-      `
-    SELECT ${boardProjection}, CASE WHEN b.owner_id = ?1 THEN 'owner' ELSE m.role END AS role
-    FROM boards b JOIN users u ON b.owner_id = u.id
-    LEFT JOIN board_members m ON m.board_id = b.id AND m.user_id = ?1
-    WHERE b.id = ?2 AND b.deleting = 0 AND (b.owner_id = ?1 OR m.role IS NOT NULL)
-  `,
-    )
-    .bind(userId, id)
-    .first<Board>();
-  if (!board) throw new ApiError(404, "This board is unavailable.");
-  return board;
-}
-
-function titleFrom(value: unknown): string {
-  if (typeof value !== "string" || !value.trim() || value.trim().length > 120) {
-    throw new ApiError(400, "Use a board title between 1 and 120 characters.");
-  }
-  return value.trim();
-}
-
-function room(env: Env, boardId: string): DurableObjectStub {
-  return env.BOARD_ROOMS.get(env.BOARD_ROOMS.idFromName(boardId));
 }
 
 async function notifyRoom(
@@ -113,48 +78,6 @@ function verifyOrigin(request: Request, env: Env): void {
     forbidden();
   if (!origin && request.headers.get("Sec-Fetch-Site") === "cross-site")
     forbidden();
-}
-
-async function boards(
-  request: Request,
-  db: D1Database,
-  session: Session,
-): Promise<Response> {
-  if (request.method === "GET") {
-    const { results } = await db
-      .prepare(
-        `
-      SELECT ${boardProjection}, 'owner' AS role FROM boards b JOIN users u ON u.id = b.owner_id
-      WHERE b.owner_id = ?1 AND b.deleting = 0
-      UNION ALL
-      SELECT ${boardProjection}, m.role FROM board_members m JOIN boards b ON b.id = m.board_id
-      JOIN users u ON u.id = b.owner_id WHERE m.user_id = ?1 AND b.deleting = 0
-      ORDER BY updatedAt DESC, id
-    `,
-      )
-      .bind(session.id)
-      .all<Board>();
-    return json({ boards: results });
-  }
-  if (request.method !== "POST") methodNotAllowed();
-  const body = await readJson(request);
-  const title = titleFrom(body.title);
-  const template = body.template ?? null;
-  if (
-    template !== null &&
-    (typeof template !== "string" || !/^[a-z0-9_-]{1,60}$/i.test(template))
-  ) {
-    throw new ApiError(400, "Choose a valid board template.");
-  }
-  const id = crypto.randomUUID();
-  const now = new Date().toISOString();
-  await db
-    .prepare(
-      "INSERT INTO boards (id,owner_id,title,template,created_at,updated_at) VALUES (?,?,?,?,?,?)",
-    )
-    .bind(id, session.id, title, template, now, now)
-    .run();
-  return json({ board: await getBoard(db, id, session.id) }, 201);
 }
 
 type CopyJob = {
@@ -467,6 +390,8 @@ async function upgrade(
     .run();
   const headers = new Headers({
     Upgrade: "websocket",
+    "X-Snapshot-Protocol":
+      new URL(request.url).searchParams.get("sync") === "2" ? "2" : "1",
     "X-Board-Id": boardId,
     "X-User-Id": session.id,
     "X-User-Email": session.email,
@@ -569,13 +494,11 @@ async function api(
       (async () => {
         for (let i = 0; i < rooms.length; i += 8) {
           await Promise.allSettled(
-            rooms
-              .slice(i, i + 8)
-              .map((row) =>
-                notifyRoom(env, row.board_id, "/session", {
-                  sessionHash: row.session_hash,
-                }),
-              ),
+            rooms.slice(i, i + 8).map((row) =>
+              notifyRoom(env, row.board_id, "/session", {
+                sessionHash: row.session_hash,
+              }),
+            ),
           );
         }
       })(),
@@ -623,6 +546,21 @@ async function api(
       revokeSessions,
     );
   }
+  if (
+    path === "/api/mcp/authorization" &&
+    (request.method === "GET" || request.method === "POST")
+  )
+    return consent(request, env, session);
+  const connectionPath =
+    /^\/api\/account\/agent-connections(?:\/([a-f0-9-]{36}))?$/.exec(path);
+  if (connectionPath)
+    return accountConnections(
+      request,
+      env.DB,
+      session,
+      requestOrigin(request, env) + "/mcp",
+      connectionPath[1],
+    );
   if (path === "/api/boards") return boards(request, env.DB, session);
   if (path === "/api/invites/accept" && request.method === "POST")
     return acceptInvite(request, env.DB, session);
@@ -643,18 +581,14 @@ async function api(
   if (!resource && request.method === "GET") return json({ board });
   if (!resource && request.method === "PATCH") {
     if (board.role === "viewer") forbidden();
-    const title = titleFrom((await readJson(request)).title);
-    // Recheck membership in the write in case the owner revoked this editor while the body was being read.
-    const result = await env.DB.prepare(
-      `
-      UPDATE boards SET title=?1,updated_at=?2 WHERE id=?3 AND deleting=0 AND
-        (owner_id=?4 OR EXISTS(SELECT 1 FROM board_members WHERE board_id=?3 AND user_id=?4 AND role='editor'))
-    `,
-    )
-      .bind(title, new Date().toISOString(), id, session.id)
-      .run();
-    if (!result.meta.changes) forbidden();
-    return json({ board: await getBoard(env.DB, id, session.id) });
+    return json({
+      board: await renameBoard(
+        env.DB,
+        id,
+        session.id,
+        (await readJson(request)).title,
+      ),
+    });
   }
   methodNotAllowed();
 }
@@ -666,9 +600,15 @@ export default {
     ctx: ExecutionContext,
   ): Promise<Response> {
     const path = new URL(request.url).pathname;
-    if (!path.startsWith("/api/") && path !== "/api")
-      return env.ASSETS.fetch(request);
     try {
+      if (path === "/mcp") return await handleMcp(request, env);
+      if (
+        path.startsWith("/.well-known/oauth-") ||
+        ["/oauth/register", "/oauth/token", "/oauth/revoke"].includes(path)
+      )
+        return await oauth(request, env, path);
+      if (!path.startsWith("/api/") && path !== "/api")
+        return env.ASSETS.fetch(request);
       return await api(request, env, ctx, path);
     } catch (error) {
       if (error instanceof ApiError)
@@ -686,6 +626,12 @@ export default {
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     const now = Date.now();
     await env.DB.batch([
+      env.DB.prepare(
+        "DELETE FROM mcp_connections WHERE expires_at<=?1 OR code_until<=?1",
+      ).bind(now),
+      env.DB.prepare(
+        "DELETE FROM mcp_clients WHERE created_at<? AND NOT EXISTS(SELECT 1 FROM mcp_connections c WHERE c.client_id=mcp_clients.id)",
+      ).bind(now - 90 * DAY),
       env.DB.prepare(
         "DELETE FROM board_copies WHERE state='complete' AND started_at<?",
       ).bind(now - 7 * 86400_000),

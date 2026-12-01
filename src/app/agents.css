@@ -1,0 +1,83 @@
+.ic-agents {
+  max-width: 48rem;
+  display: grid;
+  gap: 1.25rem;
+}
+.ic-agent-card,
+.ic-agent-consent {
+  background: #fff;
+  border: 1px solid #d6dfd5;
+  border-radius: 1rem;
+  padding: clamp(1.15rem, 3vw, 2rem);
+  color: #26392e;
+}
+.ic-agent-card h2,
+.ic-agent-consent h1 {
+  margin: 0 0 0.8rem;
+}
+.ic-agent-card p,
+.ic-agent-consent p,
+.ic-agent-consent li {
+  line-height: 1.55;
+}
+.ic-agent-card p {
+  color: #506356;
+}
+.ic-agent-copy {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.ic-agent-copy .ic-field {
+  flex: 1;
+  min-width: 10rem;
+  margin: 0;
+}
+.ic-agent-copy input {
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  width: 100%;
+}
+.ic-agent-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.ic-agent-list li {
+  padding: 0.85rem 0;
+  border-top: 1px solid #dce1d8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.ic-agent-list small {
+  display: block;
+  margin-top: 0.3rem;
+  color: #506356;
+}
+.ic-agent-list strong,
+.ic-agent-consent strong {
+  overflow-wrap: anywhere;
+}
+.ic-agent-consent {
+  max-width: 32rem;
+  margin: 10vh auto 2rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+.ic-agent-permission {
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.ic-agent-permission input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+}
+.ic-agent-callback {
+  font-size: 0.875rem;
+}

@@ -4,6 +4,7 @@ import type { ExcalidrawImperativeAPI, ExcalidrawProps } from "@excalidraw/excal
 import "@excalidraw/excalidraw/index.css";
 import { personalLibrary } from "./library";
 import { RoomSession, type BoardCanvasProps } from "./room";
+import Navigator from "./Navigator";
 import "./editor.css";
 
 function Canvas(props: BoardCanvasProps) {
@@ -63,6 +64,7 @@ function Canvas(props: BoardCanvasProps) {
         viewModeEnabled={!editable}
         onChange={changed}
         onPointerUpdate={pointer}
+        onScrollChange={() => session.current?.cameraChanged()}
         isCollaborating
         aiEnabled={false}
         initialData={{
@@ -103,6 +105,7 @@ function Canvas(props: BoardCanvasProps) {
           {editable && <MainMenu.DefaultItems.ClearCanvas />}
         </MainMenu>
       </Excalidraw>
+      {api && !accessLost && <Navigator api={api}/>}
       {accessLost && (
         <div className="board-access-message" role="alert">
           <div>

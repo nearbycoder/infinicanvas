@@ -4,6 +4,7 @@ import type { Board, User } from "./model";
 import { Brand, ErrorText, Icon } from "./primitives";
 import Auth from "./Auth";
 import type { AuthMode } from "./Auth";
+import AgentConsent from "./AgentConsent";
 import Editor from "./Editor";
 import Workspace from "./Workspace";
 import "./app.css";
@@ -93,9 +94,11 @@ export default function App() {
   const url = new URL(route, window.location.origin);
   const path = url.pathname.replace(/\/$/, "") || "/";
   const invite = path === "/invite";
+  const authorizing = path === "/oauth/authorize";
+  const agents = path === "/agents";
   const boardMatch = /^\/boards\/([^/]+)$/.exec(path);
   const mode =
-    boardMatch || invite
+    boardMatch || invite || authorizing || agents
       ? authMode
       : path === "/signup"
         ? "signup"
@@ -104,13 +107,15 @@ export default function App() {
           : "login";
   function selectAuth(value: AuthMode) {
     setNotice("");
-    if (boardMatch || invite) setAuthMode(value);
+    if (boardMatch || invite || authorizing || agents) setAuthMode(value);
     else navigate("/" + value);
   }
   function showPasswordChanged() {
     setUser(null);
     selectAuth("login");
-    setNotice("Password updated. Sign in with your new password. You can generate a fresh recovery code in Account settings.");
+    setNotice(
+      "Password updated. Sign in with your new password. You can generate a fresh recovery code in Account settings.",
+    );
   }
   useEffect(() => {
     const onLocation = () => setRoute(currentRoute());
@@ -149,18 +154,22 @@ export default function App() {
                 reset: "Reset password",
                 login: "Sign in",
               }[mode]
-            : path === "/templates"
-              ? "Templates"
-              : path === "/shared"
-                ? "Shared with me"
-                : "Workspace") + " · InfiniCanvas";
+            : authorizing
+              ? "Connect an agent"
+              : agents
+                ? "Agent connections"
+                : path === "/templates"
+                  ? "Templates"
+                  : path === "/shared"
+                    ? "Shared with me"
+                    : "Workspace") + " · InfiniCanvas";
   }, [route, user, authMode]);
   async function logout() {
     await api("/auth/logout", "POST", {});
     setNotice("");
     setAuthMode("login");
     setUser(null);
-    if (!invite) navigate("/login");
+    if (!invite && !authorizing) navigate("/login");
   }
   if (user === undefined)
     return (
@@ -199,6 +208,7 @@ export default function App() {
         }}
       />
     );
+  if (authorizing) return <AgentConsent query={url.search} user={user} />;
   if (invite) return <Invite user={user} onLogout={logout} />;
   if (boardMatch)
     return (

@@ -17,6 +17,34 @@
       "destination": "/api/auth-gateway?action=recover"
     },
     {
+      "source": "/mcp",
+      "destination": "https://infinicanvas.nearbycoder.workers.dev/mcp"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "https://infinicanvas.nearbycoder.workers.dev/.well-known/oauth-protected-resource"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp",
+      "destination": "https://infinicanvas.nearbycoder.workers.dev/.well-known/oauth-protected-resource/mcp"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server",
+      "destination": "https://infinicanvas.nearbycoder.workers.dev/.well-known/oauth-authorization-server"
+    },
+    {
+      "source": "/oauth/token",
+      "destination": "https://infinicanvas.nearbycoder.workers.dev/oauth/token"
+    },
+    {
+      "source": "/oauth/revoke",
+      "destination": "https://infinicanvas.nearbycoder.workers.dev/oauth/revoke"
+    },
+    {
+      "source": "/oauth/register",
+      "destination": "/api/auth-gateway?action=mcp-register"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://infinicanvas.nearbycoder.workers.dev/api/:path*"
     },

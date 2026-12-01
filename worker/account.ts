@@ -119,6 +119,11 @@ export async function accountPassword(
     change,
     db
       .prepare(
+        "DELETE FROM mcp_connections WHERE user_id IN (SELECT id FROM users WHERE id=? AND password_hash=?)",
+      )
+      .bind(row.id, nextHash),
+    db
+      .prepare(
         `SELECT sr.board_id,s.token_hash AS session_hash FROM sessions s JOIN session_rooms sr ON sr.token_hash=s.token_hash
       JOIN users u ON u.id=s.user_id WHERE u.id=? AND u.password_hash=?`,
       )
@@ -134,6 +139,6 @@ export async function accountPassword(
       409,
       "Account credentials changed. Try signing in again.",
     );
-  invalidate(results[1].results);
+  invalidate(results[2].results);
   return json({ ok: true });
 }

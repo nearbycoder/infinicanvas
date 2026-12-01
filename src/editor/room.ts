@@ -19,16 +19,22 @@ import {
   readDrafts,
   writeDrafts,
   type Draft,
-  type Revision,
 } from "./drafts";
 import { buildTemplate } from "./templates";
 import { hydrateElements } from "./hydrate";
+import { openViewport, writeViewport } from "./viewport";
 
 type Element = OrderedExcalidrawElement;
+function trackElement(element: Element) {
+  const { version, versionNonce, updated } = element;
+  return { element, version, versionNonce, updated };
+}
+type TrackedElement = ReturnType<typeof trackElement>;
 type Scene = { elements: Element[]; files: BinaryFiles };
 type Presence = Parameters<NonNullable<ExcalidrawProps["onPointerUpdate"]>>[0];
 type ServerMessage =
-  | ({ type: "snapshot" | "update" } & Scene)
+  | ({ type: "snapshot"; snapshotId?: string; more?: boolean } & Scene)
+  | ({ type: "update" } & Scene)
   | { type: "ack"; requestId: string }
   | { type: "error"; requestId?: string; message: string }
   | { type: "leave"; peerId: SocketId }
@@ -56,6 +62,9 @@ export class RoomSession {
   private retryTimer?: ReturnType<typeof setTimeout>;
   private flushTimer?: ReturnType<typeof setTimeout>;
   private deadline?: ReturnType<typeof setTimeout>;
+  private snapshotDeadline?: ReturnType<typeof setTimeout>;
+  private download?: { id: string; elements: Element[] };
+  private cameraTimer?: ReturnType<typeof setTimeout>;
   private attempts = 0;
   private hydrated = false;
   private needsRecovery = false;
@@ -65,7 +74,7 @@ export class RoomSession {
   private readonly scope: string;
   // Excalidraw mutates element objects during a gesture. Keep the revision
   // separately so pointer moves on the same object are detected.
-  private seen = new Map<string, Revision & { element: Element }>();
+  private seen = new Map<string, TrackedElement>();
   private files = new Set<string>();
   private pending = new Map<string, Draft>();
   private toPersist = new Map<string, Draft>();
@@ -100,6 +109,7 @@ export class RoomSession {
     if (this.stopped) return;
     window.addEventListener("online", this.reconnect);
     window.addEventListener("pagehide", this.flush);
+    window.addEventListener("pagehide", this.saveCamera);
     void this.connect();
   }
 
@@ -108,11 +118,14 @@ export class RoomSession {
     this.stopped = true;
     this.abort.abort();
     clearTimeout(this.retryTimer);
+    clearTimeout(this.snapshotDeadline);
+    this.saveCamera();
     clearTimeout(this.deadline);
     clearTimeout(this.flushTimer);
     this.socket?.close();
     window.removeEventListener("online", this.reconnect);
     window.removeEventListener("pagehide", this.flush);
+    window.removeEventListener("pagehide", this.saveCamera);
   }
 
   private reconnect = () => {
@@ -125,6 +138,8 @@ export class RoomSession {
   private retry() {
     if (this.stopped || this.retryTimer) return;
     this.online = false;
+    this.download = undefined;
+    clearTimeout(this.snapshotDeadline);
     clearTimeout(this.deadline);
     this.inFlight = undefined;
     if (this.collaborators.size) {
@@ -164,9 +179,11 @@ export class RoomSession {
       if (!result.ok) throw new Error("Connection unavailable");
       const { url } = (await result.json()) as { url: string };
       if (this.stopped) return;
-      const socket = new WebSocket(url);
+      const target = new URL(url);
+      target.searchParams.set("sync", "2");
+      const socket = new WebSocket(target);
       this.socket = socket;
-      this.deadline = setTimeout(() => socket.close(), 20000);
+      this.snapshotDeadline = setTimeout(() => socket.close(), 20000);
       socket.onmessage = (event) => {
         if (this.stopped || socket !== this.socket) return;
         let message: ServerMessage | undefined;
@@ -218,6 +235,7 @@ export class RoomSession {
         : "Connecting…";
     if (this.pending.size && this.draftFailure && !this.online)
       status = "Offline · keep this tab open";
+    if (this.download) status = "Loading drawing…";
     if (this.needsRecovery && this.online)
       status = "Connected · drawing needs recovery";
     if (this.status !== status) {
@@ -230,11 +248,17 @@ export class RoomSession {
   }
 
   private capture(element: Element) {
-    this.seen.set(element.id, {
-      version: element.version,
-      versionNonce: element.versionNonce,
-      element,
-    });
+    this.seen.set(element.id, trackElement(element));
+  }
+
+  private addFiles(files: BinaryFiles) {
+    const additions = Object.values(files).filter(
+      (file) => !this.files.has(file.id),
+    );
+    if (additions.length) {
+      for (const file of additions) this.files.add(file.id);
+      this.api.addFiles(additions);
+    }
   }
 
   private apply(elements: Element[], files: BinaryFiles) {
@@ -243,19 +267,16 @@ export class RoomSession {
         this.api.getSceneElementsIncludingDeleted(),
         this.api.getFiles(),
       );
-    const additions = Object.values(files).filter(
-      (file) => !this.files.has(file.id),
-    );
-    if (additions.length) {
-      for (const file of additions) this.files.add(file.id);
-      this.api.addFiles(additions);
-    }
+    this.addFiles(files);
     // Echoes of our own packets need no redraw and must not interrupt drawing.
-    const changed = elements.filter((element) => {
-      const visible = this.seen.get(element.id);
-      return !visible || compareRevision(element, visible) > 0;
-    });
-    if (!changed.length) return;
+    const incoming = new Map<string, TrackedElement>();
+    for (const element of elements) {
+      const current = incoming.get(element.id) ?? this.seen.get(element.id);
+      if (!current || compareRevision(element, current) > 0)
+        incoming.set(element.id, trackElement(element));
+    }
+    if (!incoming.size) return;
+    const changed = Array.from(incoming.values(), ({ element }) => element);
     const state = this.api.getAppState();
     const merged = reconcileElements(
       this.api.getSceneElementsIncludingDeleted(),
@@ -267,9 +288,20 @@ export class RoomSession {
         editingTextElement: null,
       },
     );
-    for (const element of merged) this.capture(element);
+    // Native reconciliation repairs colliding layer indices and, in doing so,
+    // increments the element revision. Keep the repaired ordering while
+    // preserving the revision accepted by the room for the next remote edit.
+    const ordered = merged.map((element) => {
+      const source = incoming.get(element.id) ?? this.seen.get(element.id);
+      if (source && compareRevision(element, source) !== 0) {
+        const { version, versionNonce, updated } = source;
+        element = { ...element, version, versionNonce, updated };
+      }
+      this.capture(element);
+      return element;
+    });
     this.api.updateScene({
-      elements: merged,
+      elements: ordered,
       captureUpdate: CaptureUpdateAction.NEVER,
     });
   }
@@ -311,6 +343,40 @@ export class RoomSession {
       this.api.updateScene({ collaborators: new Map(this.collaborators) });
       return;
     }
+    if (message.type === "snapshot" && message.snapshotId) {
+      clearTimeout(this.snapshotDeadline);
+      if (this.download?.id !== message.snapshotId) {
+        this.download = { id: message.snapshotId, elements: [] };
+      }
+      // Excalidraw keeps all scene elements on the device. Accumulate their
+      // native objects once, then reconcile at the end (a sort per page would
+      // be quadratic). Images enter the editor's content-addressed cache as
+      // each bounded page arrives.
+      for (const element of message.elements)
+        this.download.elements.push(element);
+      this.addFiles(message.files);
+      for (const file of Object.values(message.files)) {
+        if (this.pending.has(`file/${file.id}`))
+          this.ack([{ kind: "file", data: file }]);
+      }
+      if (message.more) {
+        this.showStatus();
+        this.socket?.send(
+          JSON.stringify({
+            type: "snapshot-next",
+            snapshotId: message.snapshotId,
+          }),
+        );
+        this.snapshotDeadline = setTimeout(() => this.socket?.close(), 20000);
+        return;
+      }
+      message = {
+        type: "snapshot",
+        elements: this.download.elements,
+        files: {},
+      };
+      this.download = undefined;
+    }
     const { files } = message;
     const { elements, skipped } = hydrateElements(message.elements);
     if (skipped)
@@ -320,7 +386,7 @@ export class RoomSession {
       });
     const initial = message.type === "snapshot" && !this.hydrated;
     if (message.type === "snapshot") {
-      clearTimeout(this.deadline);
+      clearTimeout(this.snapshotDeadline);
       this.attempts = 0;
       this.online = true;
     }
@@ -341,6 +407,7 @@ export class RoomSession {
     if (initial) {
       if (
         !message.elements.length &&
+        !this.seen.size &&
         !this.pending.size &&
         !this.props.readOnly
       ) {
@@ -354,15 +421,22 @@ export class RoomSession {
       }
       this.apply(local.elements, local.files);
       this.hydrated = true;
-      const visible = this.api.getSceneElements();
-      if (visible.length)
-        this.api.scrollToContent(visible, {
-          fitToViewport: true,
-          viewportZoomFactor: 0.82,
-        });
+      openViewport(this.api, this.scope);
     }
     this.flush();
   }
+
+  cameraChanged() {
+    if (this.hydrated && !this.stopped) {
+      clearTimeout(this.cameraTimer);
+      this.cameraTimer = setTimeout(this.saveCamera, 200);
+    }
+  }
+
+  private saveCamera = () => {
+    clearTimeout(this.cameraTimer);
+    if (this.hydrated) writeViewport(this.api, this.scope);
+  };
 
   private ack(items: Draft[]) {
     for (const item of items) {
