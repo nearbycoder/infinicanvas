@@ -1,0 +1,40 @@
+.board-drawing-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.board-drawing-surface .excalidraw:not(.theme--dark) {
+  --color-primary: #476a50;
+  --color-primary-darker: #35583e;
+  --color-primary-darkest: #294334;
+  --color-primary-light: #edf4e6;
+  --color-surface-primary-container: #dceacb;
+}
+.board-drawing-surface .board-access-message {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #f7f7f5;
+  color: #252421;
+  text-align: center;
+  padding: 1rem;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+.board-access-message p {
+  margin: 0.45rem 0 1rem;
+}
+.board-access-message button {
+  padding: 0.6rem 1rem;
+  color: white;
+  background: #302e2c;
+  border: 0;
+  border-radius: 0.45rem;
+  font: inherit;
+  cursor: pointer;
+}

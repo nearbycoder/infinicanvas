@@ -1,0 +1,10 @@
+.git/
+.vercel/
+.wrangler/
+.env*
+.dev.vars*
+node_modules/
+dist/
+tests/
+test-results/
+playwright-report/

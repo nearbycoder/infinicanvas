@@ -1,0 +1,85 @@
+.ic-comment-tabs,
+.ic-comment-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.ic-comment-tabs button,
+.ic-comment-actions button {
+  cursor: pointer;
+  color: #3c5147;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 0.875rem;
+}
+.ic-comment-tabs button {
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+.ic-comment-tabs button[aria-pressed="true"] {
+  background: #e7f2dc;
+  color: #23342d;
+}
+.ic-comment-tabs span,
+.ic-comment-entry time {
+  color: #5e6b60;
+  font-size: 0.78rem;
+}
+.ic-comment-list {
+  margin: 0.8rem 0 1rem;
+  max-height: 40dvh;
+  overflow: auto;
+  border-block: 1px solid #dce1d8;
+}
+.ic-comment-list > p {
+  color: #5e6b60;
+  padding: 0.8rem 0.2rem;
+}
+.ic-comment-list article {
+  padding: 1rem 0;
+}
+.ic-comment-list article + article {
+  border-top: 1px solid #dce1d8;
+}
+.ic-comment-entry {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.ic-comment-entry .ic-avatar {
+  flex-shrink: 0;
+}
+.ic-comment-entry strong,
+.ic-comment-entry time {
+  display: block;
+}
+.ic-comment-entry strong {
+  font-size: 0.88rem;
+}
+.ic-comment-entry p {
+  margin: 0.4rem 0;
+  white-space: pre-wrap;
+  font-size: 0.94rem;
+  line-height: 1.45;
+}
+.ic-comment-actions,
+.ic-comment-reply {
+  margin: 0.5rem 0 0 2.6rem;
+}
+.ic-comment-actions button {
+  padding: 0.3rem 0;
+  text-decoration: underline;
+  text-underline-offset: 0.18rem;
+}
+.ic-comment-compose textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid #aab4a7;
+  border-radius: 0.55rem;
+  resize: vertical;
+  font: inherit;
+}
