@@ -6,6 +6,8 @@ In Account settings you can change your password and generate a single-use recov
 
 ## On the canvas
 
+Open **Appearance** on the sign-in page, in your workspace, or in the board toolbar. Choose one of 20 palettes and use **Light**, **Dark**, or **System** to follow your device. Signed-in preferences sync to your account. Changing appearance updates your own view and preserves the colors saved in the drawing.
+
 - Draw with shapes, text, images, freehand strokes, and bound connectors. Use frames, groups, alignment, layers, search, and undo/redo in the Excalidraw editor.
 - Insert a Mermaid diagram or reuse symbols from the diagram library. Import and export editable Excalidraw files, or export a picture as PNG or SVG.
 - Share a private invitation link with a specific email address. The recipient signs in with that address and accepts the invitation. Owners can grant edit or view access, change roles, and revoke access.

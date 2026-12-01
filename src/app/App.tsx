@@ -1,3 +1,4 @@
+import "./app.css";
 import { useEffect, useState } from "react";
 import { api, boardPath, errorMessage, navigate } from "./model";
 import type { Board, User } from "./model";
@@ -7,7 +8,8 @@ import type { AuthMode } from "./Auth";
 import AgentConsent from "./AgentConsent";
 import Editor from "./Editor";
 import Workspace from "./Workspace";
-import "./app.css";
+import { useAppearanceAccount } from "../theme/ThemeProvider";
+import "./studio.css";
 
 function Invite({
   user,
@@ -87,6 +89,7 @@ function currentRoute() {
 export default function App() {
   const [route, setRoute] = useState(currentRoute);
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  useAppearanceAccount(user ? user.id : user);
   const [notice, setNotice] = useState("");
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [error, setError] = useState("");

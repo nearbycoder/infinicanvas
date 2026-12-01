@@ -7,6 +7,7 @@ import BoardDialog from "./BoardDialogs";
 import type { DialogState } from "./BoardDialogs";
 import HistoryDialog from "./HistoryDialog";
 import BoardComments from "../comments/BoardComments";
+import { AppearanceButton } from "../theme/AppearanceButton";
 
 const Canvas = lazy(() => import("../editor/BoardCanvas"));
 
@@ -108,6 +109,7 @@ export default function Editor({ id, user }: { id: string; user: User }) {
                 <i />
                 {status}
               </span>
+              <AppearanceButton compact />
               <button
                 className="ic-btn ic-secondary ic-history-btn"
                 title="Comments"

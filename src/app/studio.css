@@ -1,0 +1,588 @@
+/* The workspace uses the same paper, ink and accent as the drawing tools. */
+.ic-workspace {
+  grid-template-columns: clamp(199px, 17.8vw, 255px) minmax(0, 1fr);
+  background: var(--ic-paper);
+}
+.ic-sidebar {
+  padding: clamp(23px, 3vh, 34px) 14px 20px;
+  background: var(--ic-surface);
+  border-inline-end: 1px solid var(--ic-line);
+  overflow-y: auto;
+}
+.ic-sidebar-brand {
+  padding: 0 9px 48px;
+}
+.ic-nav-caption {
+  color: var(--ic-muted);
+  font-size: 0.7rem;
+  margin-bottom: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ic-sidebar nav a {
+  color: var(--ic-muted);
+  min-height: 43px;
+  margin-block: 3px;
+  border-radius: 8px;
+}
+.ic-sidebar nav a:hover,
+.ic-logout:hover {
+  background: var(--ic-soft);
+  color: var(--ic-ink);
+}
+.ic-sidebar nav a[aria-current="page"] {
+  background: var(--ic-tint);
+  color: var(--ic-accent);
+}
+.ic-sidebar nav a[aria-current="page"]::after {
+  content: "";
+  margin-inline-start: auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ic-account {
+  border-color: var(--ic-line);
+  padding: 18px 4px 0;
+}
+.ic-account > div {
+  margin-bottom: 7px;
+}
+.ic-logout {
+  color: var(--ic-muted);
+}
+.ic-library {
+  max-width: 1530px;
+  padding: 0 clamp(22px, 3.9vw, 75px) 56px;
+}
+.ic-studio-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 78px;
+  gap: 14px;
+}
+.ic-location {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--ic-muted);
+  font-size: 0.8rem;
+}
+.ic-location i {
+  font-style: normal;
+  color: var(--ic-muted);
+  opacity: 0.7;
+}
+.ic-location strong {
+  color: var(--ic-ink);
+  font-weight: 570;
+}
+.ic-library-header {
+  padding-block: 17px 12px;
+  margin-bottom: 28px;
+}
+.ic-library-header h1 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2.9rem, 4.9vw, 5rem);
+  line-height: 1.04;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+.ic-library-header p {
+  font-size: 0.95rem;
+}
+.ic-workspace-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ic-accent) 24%, var(--ic-line));
+  border-radius: 16px;
+  background-color: color-mix(in srgb, var(--ic-paper) 70%, var(--ic-highlight));
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ic-accent) 17%, transparent) 0.8px,
+    transparent 1px
+  );
+  background-position: 2px 3px;
+  background-size: 15px 15px;
+  min-height: clamp(180px, 18vw, 250px);
+  padding: clamp(26px, 3.4vw, 55px);
+  margin-bottom: clamp(28px, 3vw, 45px);
+}
+.ic-workspace-cover > div:first-child {
+  position: relative;
+  z-index: 1;
+}
+.ic-workspace-cover h1 {
+  font-size: clamp(3.2rem, 5.9vw, 6.5rem);
+}
+.ic-workspace-cover h1 em {
+  color: var(--ic-accent);
+  font-weight: inherit;
+}
+.ic-workspace-cover .ic-primary {
+  margin-top: clamp(15px, 1.7vw, 25px);
+}
+.ic-paper-study {
+  position: absolute;
+  pointer-events: none;
+  right: 7%;
+  top: 50%;
+  width: clamp(150px, 18vw, 275px);
+  aspect-ratio: 1.48;
+  transform: translateY(-50%);
+  --study-edge: color-mix(in srgb, var(--ic-ink) 73%, var(--ic-surface));
+  --study-depth: color-mix(in srgb, var(--ic-accent) 19%, transparent);
+}
+.ic-study-sheet {
+  position: absolute;
+  width: 81%;
+  height: 71%;
+  border: 1.5px solid var(--study-edge);
+  border-radius: 5px;
+  box-shadow: 3px 4px 0 var(--study-depth);
+}
+.ic-study-under {
+  left: 2%;
+  top: 20%;
+  transform: rotate(-13deg);
+  background-color: var(--ic-highlight);
+  background-image: repeating-linear-gradient(
+    -48deg,
+    transparent 0 6px,
+    var(--study-depth) 6px 7px
+  );
+}
+.ic-study-plan {
+  left: 15%;
+  top: 7%;
+  transform: rotate(8deg);
+  background: var(--ic-surface);
+}
+.ic-study-branch {
+  position: absolute;
+  left: 25%;
+  top: 50%;
+  width: 50%;
+  height: 17%;
+  border: 1.5px solid var(--study-edge);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+.ic-study-branch::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  height: 13px;
+  border-left: 1.5px solid var(--study-edge);
+}
+.ic-study-node {
+  position: absolute;
+  width: 26%;
+  height: 19%;
+  border-radius: 4px;
+  border: 1.5px solid var(--study-edge);
+  background-color: var(--ic-highlight);
+}
+.ic-study-node::after {
+  content: "";
+  position: absolute;
+  left: 21%;
+  right: 21%;
+  top: 50%;
+  border-top: 1px solid var(--study-edge);
+}
+.ic-study-node-start {
+  top: 18%;
+  left: 35%;
+  width: 30%;
+  border-radius: 30px;
+  background: var(--ic-secondary);
+}
+.ic-study-node-start::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: 9px;
+  border-left: 1.5px solid var(--study-edge);
+}
+.ic-study-node-left {
+  top: 64%;
+  left: 13%;
+}
+.ic-study-node-right {
+  top: 64%;
+  left: 62%;
+  background: var(--ic-tint);
+}
+.ic-study-note {
+  position: absolute;
+  left: -7%;
+  top: 53%;
+  width: 31%;
+  height: 42%;
+  transform: rotate(-6deg);
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  padding-inline: 5%;
+  border: 1.5px solid var(--study-edge);
+  border-radius: 2px;
+  background: var(--ic-secondary);
+  box-shadow: 2px 3px 0 var(--study-depth);
+}
+.ic-study-note i {
+  width: 100%;
+  height: 1.5px;
+  background: var(--study-edge);
+}
+.ic-study-note i:last-child {
+  width: 58%;
+}
+.ic-study-pointer {
+  position: absolute;
+  top: 75%;
+  right: 0;
+  width: 11%;
+  aspect-ratio: 0.85;
+  transform: rotate(-7deg);
+  clip-path: polygon(0 0, 100% 55%, 58% 63%, 39% 100%);
+  background: var(--ic-accent);
+}
+.ic-shelf-heading,
+.ic-boards-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ic-library h2 {
+  font-size: clamp(1.16rem, 1.8vw, 1.45rem);
+  font-weight: 590;
+  letter-spacing: -0.045em;
+}
+.ic-shelf-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 550;
+  color: var(--ic-muted);
+  padding-block: 5px;
+}
+.ic-shelf-heading a:hover {
+  color: var(--ic-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ic-template-grid {
+  gap: clamp(9px, 1.2vw, 18px);
+  margin-top: 14px;
+}
+.ic-template-card,
+.ic-board-card {
+  background: var(--ic-surface);
+  border-radius: 10px;
+  color: var(--ic-ink);
+}
+.ic-template-card:hover,
+.ic-board-card:has(.ic-board-open:hover) {
+  border-color: color-mix(in srgb, var(--ic-accent) 60%, var(--ic-line));
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--ic-ink) 8%, transparent);
+}
+.ic-template-card .ic-art {
+  aspect-ratio: 1.85;
+  border-bottom: 1px solid var(--ic-line);
+}
+.ic-template-card strong {
+  padding: 12px;
+  font-weight: 590;
+}
+.ic-gallery .ic-template-card > span {
+  min-height: 3.5em;
+}
+.ic-template-section + .ic-boards-section {
+  margin-top: clamp(30px, 3vw, 46px);
+}
+.ic-boards-heading {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 13px;
+}
+.ic-boards-heading h2 > span {
+  background: var(--ic-soft);
+  color: var(--ic-muted);
+  border: 1px solid var(--ic-line);
+  min-width: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.ic-library-controls {
+  margin: 0;
+  flex-wrap: nowrap;
+  gap: 7px;
+}
+.ic-library-controls select {
+  height: 34px;
+  min-width: 0;
+  font-size: 0.78rem;
+}
+.ic-search {
+  height: 34px;
+  width: clamp(130px, 14vw, 230px);
+  background: var(--ic-surface);
+  color: var(--ic-muted);
+}
+.ic-search kbd {
+  border-color: var(--ic-line);
+  color: var(--ic-muted);
+  background: var(--ic-paper);
+}
+.ic-search input {
+  color: var(--ic-ink);
+}
+.ic-view-toggle {
+  background: var(--ic-surface);
+}
+.ic-view-toggle button[aria-pressed="true"] {
+  background: var(--ic-tint);
+  color: var(--ic-accent);
+}
+.ic-board-grid {
+  gap: 15px;
+}
+.ic-board-list {
+  gap: 7px;
+}
+.ic-board-menu {
+  background: var(--ic-surface);
+  border-radius: 7px;
+}
+.ic-empty,
+.ic-loading {
+  background-color: var(--ic-surface);
+  border-color: var(--ic-line);
+  border-radius: 12px;
+  padding-block: 25px;
+}
+.ic-empty-icon {
+  background: var(--ic-tint);
+  color: var(--ic-accent);
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+.ic-popover {
+  background: var(--ic-surface);
+  color: var(--ic-ink);
+}
+.ic-popover button:hover {
+  background: var(--ic-soft);
+}
+.ic-settings-tabs button[aria-pressed="true"] {
+  color: var(--ic-accent);
+  border-color: var(--ic-accent);
+}
+.ic-editor {
+  background: var(--ic-paper);
+}
+.ic-editor-bar {
+  min-height: 57px;
+  background: var(--ic-surface);
+  color: var(--ic-ink);
+  padding-inline: 15px;
+}
+.ic-editor-title > button svg {
+  color: var(--ic-muted);
+}
+.ic-editor-title > button {
+  max-width: 48vw;
+}
+.ic-editor-title > button:hover {
+  color: var(--ic-accent);
+}
+.ic-role-tag {
+  background: var(--ic-soft);
+  color: var(--ic-muted);
+}
+.ic-sync {
+  color: var(--ic-muted);
+}
+.ic-sync i {
+  background: var(--ic-secondary);
+}
+.ic-sync.is-online i {
+  background: var(--ic-success);
+}
+.ic-history-btn:not(:hover) {
+  background: transparent;
+  border-color: transparent;
+}
+@media (max-width: 1050px) {
+  .ic-library {
+    padding-inline: 23px;
+  }
+  .ic-workspace {
+    grid-template-columns: 193px minmax(0, 1fr);
+  }
+  .ic-sidebar {
+    padding-inline: 10px;
+  }
+  .ic-study-node-start::before {
+    height: 6px;
+  }
+}
+@media (min-width: 681px) and (max-width: 850px) {
+  .ic-workspace {
+    grid-template-columns: 169px minmax(0, 1fr);
+  }
+  .ic-library {
+    padding-inline: 18px;
+  }
+  .ic-sidebar {
+    padding-inline: 8px;
+  }
+  .ic-sidebar-brand {
+    padding-inline: 4px;
+  }
+  .ic-sidebar-brand .ic-brand {
+    font-size: 1.16rem;
+  }
+  .ic-template-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .ic-template-card strong {
+    padding-inline: 6px;
+    font-size: 0.72rem;
+  }
+  .ic-paper-study {
+    right: 4%;
+  }
+}
+@media (max-width: 680px) {
+  .ic-workspace {
+    display: block;
+  }
+  .ic-sidebar-brand {
+    padding-bottom: 24px;
+  }
+  .ic-library {
+    padding: 0 16px 28px;
+  }
+  .ic-location {
+    display: none;
+  }
+  .ic-studio-topbar {
+    min-height: 59px;
+    padding-block: 6px;
+  }
+  .ic-mobile-bar {
+    display: flex;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+  .ic-library-header {
+    margin: 13px 0 24px;
+    padding: 0;
+    align-items: center;
+  }
+  .ic-library-header h1 {
+    font-size: clamp(2.5rem, 10vw, 3.8rem);
+  }
+  .ic-library-header p {
+    font-size: 0.86rem;
+  }
+  .ic-workspace-cover {
+    margin-top: 3px;
+    padding: 22px;
+    min-height: 149px;
+  }
+  .ic-workspace-cover h1 {
+    font-size: clamp(2.6rem, 9vw, 3.6rem);
+  }
+  .ic-workspace-cover .ic-primary {
+    margin-top: 14px;
+  }
+  .ic-paper-study {
+    right: 4%;
+    width: clamp(93px, 23vw, 154px);
+  }
+  .ic-study-note {
+    gap: 3px;
+  }
+  .ic-study-node-start::before {
+    height: 3px;
+  }
+  .ic-study-branch::before {
+    height: 5px;
+  }
+  .ic-template-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ic-template-card strong {
+    padding: 8px;
+  }
+  .ic-board-grid {
+    gap: 9px;
+  }
+  .ic-boards-heading {
+    gap: 10px;
+  }
+  .ic-library-controls {
+    width: 100%;
+  }
+  .ic-library-controls .ic-search {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+  .ic-editor-bar {
+    min-height: 49px;
+    padding-inline: 7px;
+    gap: 6px;
+  }
+  .ic-editor-actions {
+    flex-shrink: 0;
+  }
+  .ic-editor-actions .ic-btn {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 410px) {
+  .ic-paper-study {
+    right: 4px;
+    top: 64%;
+    width: 91px;
+    opacity: 0.9;
+  }
+  .ic-studio-topbar {
+    gap: 5px;
+  }
+  .ic-editor-bar .ic-divider {
+    display: none;
+  }
+  .ic-editor-title > button,
+  .ic-editor-title > strong {
+    font-size: 0.77rem;
+  }
+  .ic-editor-actions {
+    gap: 2px;
+  }
+}
+@media (max-width: 365px) {
+  .ic-studio-topbar .ic-appearance-trigger {
+    width: 40px;
+    padding-inline: 0;
+  }
+  .ic-studio-topbar .ic-appearance-trigger span {
+    display: none;
+  }
+}

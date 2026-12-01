@@ -2,6 +2,20 @@ import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 
 const icons = {
+  arrowRight: <path d="M4 12h15m-6-6 6 6-6 6" />,
+  network: (
+    <>
+      <rect x="2" y="8" width="7" height="8" rx="2" />
+      <path d="M9 12h3c3 0 1-7 4-7h5m-9 7h9m-9 0c3 0 1 7 4 7h5" />
+    </>
+  ),
+  kanban: (
+    <>
+      <rect x="2" y="4" width="5" height="16" rx="1" />
+      <rect x="9.5" y="4" width="5" height="12" rx="1" />
+      <rect x="17" y="4" width="5" height="8" rx="1" />
+    </>
+  ),
   copy: (
     <>
       <rect x="8" y="8" width="12" height="12" rx="2" />
@@ -158,12 +172,24 @@ export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <span className="ic-brand">
       <svg viewBox="0 0 40 40" width="37" height="37" aria-hidden="true">
-        <rect x="1" y="1" width="38" height="38" rx="10" fill="#23342d" />
-        <path
-          d="M8 24.5 18.4 13c3.4-3.8 9.9-3 12.2 1.3 1.7 3.2.9 7.2-1.7 9.8l-4.2 4.4-4.3-4.1 4.5-4.6c1-.9 1.3-2.2.6-3.1-.7-.9-2.1-1-3.1.2L12.3 28.6Z"
-          fill="#c2ee73"
+        <rect
+          x="1"
+          y="1"
+          width="38"
+          height="38"
+          rx="10"
+          fill="var(--ic-accent, #5941aa)"
         />
-        <path d="m8 17.9 4.2-4.5 7 6.6-4.1 4.6z" fill="#f8f8ec" />
+        <g
+          transform="rotate(-14 20 20)"
+          fill="none"
+          stroke="var(--ic-on-accent, #fff)"
+          strokeWidth="3.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m20 20-4.1-4.6a5.2 5.2 0 1 0 0 9.2l8.2-9.2a5.2 5.2 0 1 1 0 9.2l-1.9-2.1" />
+        </g>
       </svg>
       {!compact && <span>InfiniCanvas</span>}
     </span>

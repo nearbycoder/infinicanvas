@@ -35,6 +35,9 @@ test("a restored paged snapshot deletes shapes whose concurrent layer indices co
   await page.route("**/api/session", (route) =>
     route.fulfill({ json: { user } }),
   );
+  await page.route("**/api/account/appearance", (route) =>
+    route.fulfill({ json: { appearance: null } }),
+  );
   await page.route("**" + path, (route) => route.fulfill({ json: { board } }));
   await page.route("**" + path + "/socket-ticket", (route) =>
     route.fulfill({

@@ -1,15 +1,15 @@
 .ic-agents {
-  max-width: 48rem;
+  width: 100%;
   display: grid;
   gap: 1.25rem;
 }
 .ic-agent-card,
 .ic-agent-consent {
-  background: #fff;
-  border: 1px solid #d6dfd5;
+  background: var(--ic-surface);
+  border: 1px solid var(--ic-line);
   border-radius: 1rem;
-  padding: clamp(1.15rem, 3vw, 2rem);
-  color: #26392e;
+  padding: clamp(1.15rem, 2.5vw, 2.1rem);
+  color: var(--ic-ink);
 }
 .ic-agent-card h2,
 .ic-agent-consent h1 {
@@ -21,7 +21,7 @@
   line-height: 1.55;
 }
 .ic-agent-card p {
-  color: #506356;
+  color: var(--ic-muted);
 }
 .ic-agent-copy {
   display: flex;
@@ -46,7 +46,7 @@
 }
 .ic-agent-list li {
   padding: 0.85rem 0;
-  border-top: 1px solid #dce1d8;
+  border-top: 1px solid var(--ic-line);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -55,7 +55,7 @@
 .ic-agent-list small {
   display: block;
   margin-top: 0.3rem;
-  color: #506356;
+  color: var(--ic-muted);
 }
 .ic-agent-list strong,
 .ic-agent-consent strong {
@@ -80,4 +80,30 @@
 }
 .ic-agent-callback {
   font-size: 0.875rem;
+}
+
+.ic-agent-card {
+  min-width: 0;
+}
+.ic-agent-copy {
+  margin-block: 1rem;
+}
+.ic-agent-copy .ic-field {
+  color: var(--ic-muted);
+}
+.ic-agent-card h2 {
+  letter-spacing: -0.04em;
+}
+.ic-agent-card code {
+  overflow-wrap: anywhere;
+  color: var(--ic-accent);
+}
+.ic-agent-permission input {
+  accent-color: var(--ic-accent);
+}
+@media (min-width: 1100px) {
+  .ic-agents {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    align-items: start;
+  }
 }

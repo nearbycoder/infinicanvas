@@ -1,0 +1,456 @@
+.ic-brand.ic-brand {
+  color: var(--ic-ink);
+  gap: 0.53rem;
+  letter-spacing: -0.062em;
+  font-weight: 670;
+}
+
+.ic-auth.ic-front {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 100svh;
+  padding: 0;
+  color: var(--ic-ink);
+  background: var(--ic-bg);
+}
+
+.ic-front-header {
+  width: min(100%, 1710px);
+  margin: 0 auto;
+  min-height: 75px;
+  padding: 16px clamp(22px, 4.2vw, 74px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ic-front-header .ic-brand {
+  font-size: 1.45rem;
+}
+
+.ic-front-header .ic-brand svg {
+  width: 37px;
+  height: 37px;
+}
+
+.ic-front-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(330px, 0.79fr) minmax(0, 1.21fr);
+  gap: clamp(32px, 5vw, 85px);
+  width: min(100%, 1710px);
+  margin: 0 auto;
+  padding: 0 clamp(16px, 2.25vw, 42px) clamp(16px, 2.25vw, 42px)
+    clamp(24px, 4.2vw, 74px);
+}
+
+.ic-front .ic-auth-left {
+  justify-content: center;
+}
+
+.ic-front .ic-auth-form-area {
+  flex: none;
+  padding: 46px 0 62px;
+}
+
+.ic-front .ic-auth-form {
+  width: min(100%, 365px);
+}
+.ic-front .ic-auth-form h1 {
+  margin: 0;
+  color: var(--ic-ink);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(3.4rem, 4.65vw, 5rem);
+  font-weight: 400;
+  line-height: 0.99;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+
+.ic-front .ic-lede {
+  max-width: 34ch;
+  margin: 15px 0 31px !important;
+  color: var(--ic-muted);
+  line-height: 1.55;
+  font-size: 1rem;
+}
+.ic-front .ic-auth-form form {
+  gap: 20px;
+}
+.ic-front .ic-field {
+  gap: 8px;
+  font-weight: 570;
+}
+.ic-front .ic-field input {
+  min-height: 47px;
+  padding-inline: 14px;
+  border-color: color-mix(in srgb, var(--ic-line) 83%, var(--ic-muted));
+  border-radius: 9px;
+  color: var(--ic-ink);
+  background: var(--ic-surface);
+}
+.ic-front .ic-password input {
+  padding-right: 46px;
+}
+.ic-front .ic-field input:focus {
+  border-color: var(--ic-accent);
+}
+.ic-front .ic-field input::placeholder {
+  color: var(--ic-muted);
+  opacity: 0.95;
+}
+.ic-front .ic-password button {
+  color: var(--ic-muted);
+}
+.ic-front .ic-password button:hover {
+  background: var(--ic-surface-2);
+}
+.ic-password-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.ic-front .ic-forgot {
+  margin: 0;
+  padding: 4px 0;
+  color: var(--ic-accent);
+  font-size: 0.8rem !important;
+  font-weight: 540;
+  text-decoration: none;
+}
+.ic-front .ic-forgot:hover {
+  text-decoration: underline;
+}
+.ic-front .ic-auth-submit {
+  min-height: 47px;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 4px;
+  border-radius: 9px;
+  border-color: var(--ic-accent);
+  background: var(--ic-accent);
+  color: var(--ic-on-accent) !important;
+}
+.ic-front .ic-auth-submit:hover:enabled {
+  background: color-mix(in srgb, var(--ic-accent) 93%, var(--ic-ink));
+}
+.ic-front .ic-switch-auth {
+  margin-top: 22px !important;
+  color: var(--ic-muted);
+}
+.ic-front .ic-switch-auth button {
+  color: var(--ic-accent) !important;
+}
+.ic-front .ic-auth-notice {
+  background: color-mix(in srgb, var(--ic-success) 13%, var(--ic-surface));
+  color: var(--ic-ink);
+}
+
+.ic-sample-board {
+  --sample-stroke: color-mix(in srgb, var(--ic-ink) 71%, var(--ic-surface));
+  --sample-accent: color-mix(in srgb, var(--ic-accent) 30%, var(--ic-surface));
+  --sample-companion: color-mix(
+    in srgb,
+    var(--ic-secondary) 29%,
+    var(--ic-surface)
+  );
+  --sample-note: color-mix(in srgb, #edbe57 37%, var(--ic-surface));
+  --sample-note-edge: color-mix(in srgb, #bd8c2e 51%, var(--ic-line));
+  --sample-fold: color-mix(in srgb, #d99827 46%, var(--ic-surface));
+  --board-paper: color-mix(in srgb, var(--ic-accent) 5%, var(--ic-surface-2));
+  --grid-ink: color-mix(in srgb, var(--ic-muted) 29%, transparent);
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-self: stretch;
+  border-radius: clamp(16px, 1.65vw, 28px);
+  border: 1px solid var(--ic-line);
+  background-color: var(--board-paper);
+  background-image: radial-gradient(
+    circle,
+    var(--grid-ink) 0.85px,
+    transparent 1px
+  );
+  background-size: 17px 17px;
+  background-position: 6px 6px;
+  min-height: 550px;
+  padding: clamp(27px, 3.5vw, 62px) clamp(12px, 2.2vw, 42px)
+    clamp(22px, 2.4vw, 42px);
+}
+.ic-sample-board::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 67% 39%,
+    color-mix(in srgb, var(--ic-accent) 7%, transparent),
+    transparent 70%
+  );
+}
+.ic-sample-caption {
+  margin-inline: clamp(8px, 1.65vw, 32px);
+}
+.ic-sample-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ic-muted);
+  font-size: 0.78rem;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  font-weight: 550;
+}
+.ic-sample-caption h2 {
+  margin: 14px 0 0;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(3.6rem, 5.5vw, 6.4rem);
+  line-height: 0.96;
+  letter-spacing: -0.052em;
+  color: var(--ic-ink);
+}
+.ic-sample-caption em {
+  font-weight: 400;
+  color: var(--ic-accent);
+}
+.ic-sample-art {
+  display: grid;
+  align-content: center;
+  margin-block: clamp(12px, 1.6vw, 32px);
+}
+.ic-sample-svg {
+  display: block;
+  width: 100%;
+  max-height: 47svh;
+  min-height: 135px;
+  overflow: visible;
+}
+.sample-node-label,
+.sample-lane-title,
+.sample-task,
+.sample-cursor {
+  font-family: "Geist Variable", system-ui, sans-serif;
+  font-weight: 530;
+  fill: var(--ic-ink);
+}
+.sample-node-label {
+  text-anchor: middle;
+  font-size: 17px;
+  letter-spacing: -0.55px;
+}
+.sample-lane-title {
+  font-size: 18px;
+  letter-spacing: -0.7px;
+}
+.sample-task {
+  font-size: 15px;
+  letter-spacing: -0.25px;
+}
+.sample-cursor {
+  font-size: 13px;
+  text-anchor: middle;
+  fill: var(--ic-on-accent);
+}
+.sample-wires,
+.sample-loose-wire {
+  fill: none;
+  stroke: var(--sample-stroke);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sample-loose-wire {
+  stroke-width: 1.45;
+}
+.sample-hand,
+.sample-annotation {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 25px;
+  font-style: italic;
+  fill: var(--ic-ink);
+}
+.sample-annotation {
+  fill: var(--ic-muted);
+  font-size: 22px;
+}
+.sample-annotation.large {
+  font-size: 27px;
+}
+
+.ic-sample-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  justify-content: center;
+  justify-self: center;
+  border: 1px solid var(--ic-line);
+  border-radius: 12px;
+  padding: 4px;
+  background: var(--ic-surface);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--ic-ink) 6%, transparent);
+}
+.ic-sample-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 37px;
+  padding: 6px clamp(7px, 0.9vw, 16px);
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ic-muted);
+  font-weight: 530;
+  font-size: 0.85rem;
+}
+.ic-sample-switch button:hover {
+  background: var(--ic-surface-2);
+  color: var(--ic-ink);
+}
+.ic-sample-switch button[aria-pressed="true"] {
+  background: var(--ic-accent-soft);
+  color: var(--ic-accent);
+}
+.ic-template-print.ic-art {
+  --print-color: var(--ic-accent);
+  --print-ink: color-mix(in srgb, var(--print-color) 52%, var(--ic-ink));
+  --print-tone: color-mix(in srgb, var(--print-color) 32%, var(--ic-surface));
+  background-color: color-mix(
+    in srgb,
+    var(--print-color) 11%,
+    var(--ic-surface-2)
+  );
+  background-size: 12px 12px;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--print-color) 25%, transparent) 0.75px,
+    transparent 1px
+  );
+}
+.ic-template-print.ic-art-blank {
+  --print-color: var(--ic-muted);
+}
+.ic-template-print.ic-art-flowchart {
+  --print-color: var(--ic-secondary);
+}
+.ic-template-print.ic-art-kanban {
+  --print-color: #bd8641;
+}
+.ic-template-print.ic-art-architecture {
+  --print-color: color-mix(in srgb, #4e90b5 50%, var(--ic-secondary));
+}
+.ic-template-print svg {
+  max-width: 310px;
+}
+
+@media (min-width: 1650px) {
+  .ic-front .ic-auth-form {
+    width: min(100%, 400px);
+  }
+  .ic-sample-svg {
+    max-height: 560px;
+  }
+}
+@media (max-width: 950px) {
+  .ic-front-body {
+    grid-template-columns: minmax(280px, 0.87fr) minmax(0, 1.13fr);
+    gap: 25px;
+  }
+  .ic-sample-caption h2 {
+    font-size: clamp(3.15rem, 6.2vw, 4.6rem);
+  }
+  .ic-sample-switch button {
+    font-size: 0.76rem;
+    padding-inline: 6px;
+  }
+  .ic-sample-switch button svg {
+    width: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .ic-front-header {
+    min-height: 66px;
+    padding: 14px 21px;
+  }
+  .ic-front-header .ic-brand {
+    font-size: 1.25rem;
+  }
+  .ic-front-header .ic-brand svg {
+    width: 32px;
+    height: 32px;
+  }
+  .ic-front-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0 12px 14px;
+    gap: 0;
+  }
+  .ic-front .ic-auth-form-area {
+    padding: 36px 10px 43px;
+  }
+  .ic-front .ic-auth-form h1 {
+    font-size: clamp(3.18rem, 10vw, 4.1rem);
+  }
+  .ic-front .ic-lede {
+    margin: 12px 0 24px !important;
+  }
+  .ic-sample-board {
+    min-height: 0;
+    padding: 22px 8px 16px;
+  }
+  .ic-sample-caption {
+    margin-inline: 14px;
+  }
+  .ic-sample-caption h2 {
+    margin-top: 8px;
+    font-size: clamp(2.6rem, 8vw, 3.8rem);
+  }
+  .ic-sample-svg {
+    max-height: 320px;
+  }
+  .ic-sample-art {
+    margin: 10px 0 13px;
+  }
+  .ic-sample-switch button {
+    min-height: 35px;
+    padding: 4px 8px;
+  }
+}
+@media (max-width: 360px) {
+  .ic-sample-switch button {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+}
+.ic-sample-art {
+  container-type: inline-size;
+}
+.ic-sample-svg.sample-compact {
+  display: none;
+}
+@container (max-width: 430px) {
+  .ic-sample-svg.sample-wide {
+    display: none;
+  }
+  .ic-sample-svg.sample-compact {
+    display: block;
+  }
+}
+@media (max-width: 360px) {
+  .ic-front-header {
+    padding-inline: 16px;
+    gap: 8px;
+  }
+  .ic-front-header .ic-brand {
+    font-size: 1.16rem;
+    gap: 6px;
+  }
+}

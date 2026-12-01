@@ -10,6 +10,7 @@ import {
   type Board,
 } from "./boards";
 import { accountPassword, type RoomSession } from "./account";
+import { accountAppearance } from "./appearance";
 import {
   ApiError,
   authenticate,
@@ -532,6 +533,8 @@ async function api(
   if (path === "/api/session" && request.method === "GET")
     return json({ user: session && publicUser(session) });
   if (!session) throw new ApiError(401, "Sign in to continue.");
+  if (path === "/api/account/appearance")
+    return accountAppearance(request, env.DB, session);
   if (
     path === "/api/account/password" ||
     path === "/api/account/recovery-code"

@@ -8,6 +8,7 @@ import BoardDialog from "./BoardDialogs";
 import AgentConnections from "./AgentConnections";
 import AccountSettings from "./AccountSettings";
 import type { DialogState } from "./BoardDialogs";
+import { AppearanceButton } from "../theme/AppearanceButton";
 
 const sections = [
   {
@@ -47,6 +48,26 @@ const lastEdited = new Intl.DateTimeFormat(undefined, {
 function edited(date: string) {
   const d = new Date(date);
   return Number.isNaN(d.valueOf()) ? "" : lastEdited.format(d);
+}
+
+function PaperStudy() {
+  return (
+    <div className="ic-paper-study" aria-hidden="true">
+      <div className="ic-study-sheet ic-study-under" />
+      <div className="ic-study-sheet ic-study-plan">
+        <i className="ic-study-branch" />
+        <i className="ic-study-node ic-study-node-start" />
+        <i className="ic-study-node ic-study-node-left" />
+        <i className="ic-study-node ic-study-node-right" />
+      </div>
+      <div className="ic-study-note">
+        <i />
+        <i />
+        <i />
+      </div>
+      <span className="ic-study-pointer" />
+    </div>
+  );
 }
 
 function BoardCard({
@@ -206,10 +227,9 @@ export default function Workspace({
   }, [path]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || document.querySelector("dialog[open]")) return;
       if (
         e.key === "/" &&
-        !dialog &&
-        !settings &&
         !(
           e.target instanceof HTMLElement &&
           (e.target.isContentEditable ||
@@ -228,7 +248,7 @@ export default function Workspace({
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [dialog, drawer, settings]);
+  }, [drawer]);
   async function logout() {
     setSigningOut(true);
     try {
@@ -253,6 +273,7 @@ export default function Workspace({
   const isGallery = section.id === "templates";
   const agents = section.id === "agents";
   const showTemplates = section.id !== "shared" && !agents;
+  const home = section.id === "all";
   return (
     <div className="ic-workspace">
       {drawer && (
@@ -320,37 +341,66 @@ export default function Workspace({
         </div>
       </aside>
       <main className="ic-library">
-        <div className="ic-mobile-bar">
-          <button
-            ref={menuButton}
-            className="ic-icon-btn"
-            aria-label="Open navigation"
-            aria-expanded={drawer}
-            onClick={() => {
-              setDrawer(true);
-              requestAnimationFrame(() =>
-                navRef.current?.querySelector("a")?.focus(),
-              );
-            }}
-          >
-            <Icon name="menu" />
-          </button>
-          <Brand />
-        </div>
-        <header className="ic-library-header">
-          <div>
-            <h1>{section.title}</h1>
-            <p>
-              {agents
-                ? "Give your agents access to your boards."
-                : isGallery
-                  ? "Choose a starting point for your next board."
-                  : section.id === "shared"
-                    ? "Boards other people have shared with you."
-                    : "Create, organize, and share your boards."}
-            </p>
+        <div className="ic-studio-topbar">
+          <div className="ic-mobile-bar">
+            <button
+              ref={menuButton}
+              className="ic-icon-btn"
+              aria-label="Open navigation"
+              aria-expanded={drawer}
+              onClick={() => {
+                setDrawer(true);
+                requestAnimationFrame(() =>
+                  navRef.current?.querySelector("a")?.focus(),
+                );
+              }}
+            >
+              <Icon name="menu" />
+            </button>
+            <Brand />
           </div>
-          {!agents && (
+          <div className="ic-location" aria-label="Current location">
+            <Icon name="boards" size={16} />
+            <span>Workspace</span>
+            <i aria-hidden="true">/</i>
+            <strong>{section.nav}</strong>
+          </div>
+          <AppearanceButton />
+        </div>
+        <header
+          className={"ic-library-header" + (home ? " ic-workspace-cover" : "")}
+        >
+          <div>
+            <h1>
+              {home ? (
+                <>
+                  My <em>workspace</em>
+                </>
+              ) : (
+                section.title
+              )}
+            </h1>
+            {!home && (
+              <p>
+                {agents
+                  ? "Give your agents access to your boards."
+                  : isGallery
+                    ? "Choose a starting point for your next board."
+                    : "Boards other people have shared with you."}
+              </p>
+            )}
+            {home && (
+              <button
+                className="ic-btn ic-primary"
+                onClick={() => setDialog({ kind: "create", template: "blank" })}
+              >
+                <Icon name="plus" size={17} />
+                New board
+              </button>
+            )}
+          </div>
+          {home && <PaperStudy />}
+          {!home && !agents && (
             <button
               className="ic-btn ic-primary"
               onClick={() => setDialog({ kind: "create", template: "blank" })}
@@ -366,7 +416,28 @@ export default function Workspace({
             className={"ic-template-section" + (isGallery ? " ic-gallery" : "")}
             aria-label="Board templates"
           >
-            {!isGallery && <h2>Start a board</h2>}
+            {!isGallery && (
+              <div className="ic-shelf-heading">
+                <h2>Start a board</h2>
+                <a
+                  href="/templates"
+                  onClick={(e) => {
+                    if (
+                      e.button === 0 &&
+                      !e.metaKey &&
+                      !e.ctrlKey &&
+                      !e.shiftKey &&
+                      !e.altKey
+                    ) {
+                      e.preventDefault();
+                      navigate("/templates");
+                    }
+                  }}
+                >
+                  Browse templates <Icon name="open" size={13} />
+                </a>
+              </div>
+            )}
             <div className="ic-template-grid">
               {templates.map((item) => (
                 <button
@@ -391,48 +462,52 @@ export default function Workspace({
                 {section.id === "shared" ? "Shared boards" : "All boards"}
                 {!loading && <span>{available.length}</span>}
               </h2>
-              <div className="ic-view-toggle">
-                <button
-                  type="button"
-                  className="ic-icon-btn"
-                  aria-label="Grid view"
-                  aria-pressed={!list}
-                  onClick={() => setList(false)}
+              <div className="ic-library-controls">
+                <label className="ic-search">
+                  <Icon name="search" size={17} />
+                  <input
+                    ref={inputRef}
+                    aria-label="Search boards"
+                    type="search"
+                    value={query}
+                    placeholder="Search boards"
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  <kbd>/</kbd>
+                </label>
+                <select
+                  aria-label="Sort boards"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
                 >
-                  <Icon name="grid" size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="ic-icon-btn"
-                  aria-label="List view"
-                  aria-pressed={list}
-                  onClick={() => setList(true)}
+                  <option value="updated">Last edited</option>
+                  <option value="name">Name A–Z</option>
+                </select>
+                <div
+                  className="ic-view-toggle"
+                  role="group"
+                  aria-label="Board layout"
                 >
-                  <Icon name="list" size={17} />
-                </button>
+                  <button
+                    type="button"
+                    className="ic-icon-btn"
+                    aria-label="Grid view"
+                    aria-pressed={!list}
+                    onClick={() => setList(false)}
+                  >
+                    <Icon name="grid" size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="ic-icon-btn"
+                    aria-label="List view"
+                    aria-pressed={list}
+                    onClick={() => setList(true)}
+                  >
+                    <Icon name="list" size={17} />
+                  </button>
+                </div>
               </div>
-            </div>
-            <div className="ic-library-controls">
-              <label className="ic-search">
-                <Icon name="search" size={17} />
-                <input
-                  ref={inputRef}
-                  aria-label="Search boards"
-                  type="search"
-                  value={query}
-                  placeholder="Search boards"
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                <kbd>/</kbd>
-              </label>
-              <select
-                aria-label="Sort boards"
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-              >
-                <option value="updated">Last edited</option>
-                <option value="name">Name A–Z</option>
-              </select>
             </div>
             <ErrorText message={error} />
             {error && (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { drawingCamera, readCamera, showCamera } from "./viewport";
+import { useTheme } from "../theme/ThemeProvider";
 
 type API = ExcalidrawImperativeAPI;
 type Pin = {
@@ -81,6 +82,7 @@ function Compass() {
   );
 }
 function NavigatorPanel({ api, close }: { api: API; close: () => void }) {
+  const { palette, resolvedMode } = useTheme();
   const [pins, setPins] = useState(() => mapPins(api));
   const [camera, setCamera] = useState(() => readCamera(api));
   const [x, setX] = useState(() => String(Math.round(camera.x))),
@@ -116,11 +118,13 @@ function NavigatorPanel({ api, close }: { api: API; close: () => void }) {
     };
   }, [api]);
   useEffect(() => {
-    const ctx = canvas.current?.getContext("2d");
-    if (!ctx) return;
+    const element = canvas.current;
+    const ctx = element?.getContext("2d");
+    if (!ctx || !element) return;
+    const style = getComputedStyle(element);
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#698970";
+    ctx.fillStyle = style.getPropertyValue("--ic-muted").trim();
     for (const p of pins) {
       const w = Math.max(4, p.w * map.scale),
         h = Math.max(4, p.h * map.scale);
@@ -135,14 +139,26 @@ function NavigatorPanel({ api, close }: { api: API; close: () => void }) {
       h = (viewport.height * map.scale) / camera.zoom;
     const cx = W / 2 + (camera.x - map.x) * map.scale,
       cy = H / 2 + (camera.y - map.y) * map.scale;
-    ctx.strokeStyle = "#4251aa";
-    ctx.fillStyle = "rgba(74,87,169,.10)";
+    ctx.strokeStyle = style.getPropertyValue("--ic-accent").trim();
+    ctx.fillStyle = ctx.strokeStyle;
     ctx.lineWidth = 1.5;
     const width = Math.max(6, w),
       height = Math.max(6, h);
+    ctx.globalAlpha = 0.12;
     ctx.fillRect(cx - width / 2, cy - height / 2, width, height);
+    ctx.globalAlpha = 1;
     ctx.strokeRect(cx - width / 2, cy - height / 2, width, height);
-  }, [pins, camera, map.x, map.y, map.scale, viewport.width, viewport.height]);
+  }, [
+    pins,
+    camera,
+    map.x,
+    map.y,
+    map.scale,
+    viewport.width,
+    viewport.height,
+    palette.id,
+    resolvedMode,
+  ]);
   return (
     <div
       className="canvas-navigator-panel"

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#252421" />
+    <meta name="theme-color" content="#f8f6f1" />
     <meta
       name="description"
       content="Create flowcharts, sketch ideas, and edit infinite whiteboards together in InfiniCanvas."
@@ -13,6 +13,32 @@
     <title>InfiniCanvas — Collaborative whiteboard</title>
     <script>
       window.EXCALIDRAW_ASSET_PATH = "/";
+      (() => {
+        let paint = { mode: "system", light: "#f8f6f1", dark: "#1c1924" };
+        try {
+          const stored = JSON.parse(
+            localStorage.getItem("infinicanvas/appearance-paint") || "null",
+          );
+          if (
+            stored &&
+            ["light", "dark", "system"].includes(stored.mode) &&
+            /^#[0-9a-f]{6}$/i.test(stored.light) &&
+            /^#[0-9a-f]{6}$/i.test(stored.dark)
+          )
+            paint = stored;
+        } catch {}
+        const dark =
+          paint.mode === "dark" ||
+          (paint.mode === "system" &&
+            matchMedia("(prefers-color-scheme: dark)").matches);
+        const paper = dark ? paint.dark : paint.light;
+        const root = document.documentElement;
+        root.style.colorScheme = dark ? "dark" : "light";
+        root.style.backgroundColor = paper;
+        root.style.setProperty("--ic-paper", paper);
+        root.style.setProperty("--ic-ink", dark ? "#eeeeef" : "#242126");
+        document.querySelector('meta[name="theme-color"]').content = paper;
+      })();
     </script>
   </head>
   <body style="margin: 0">

@@ -1,13 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Excalidraw, FONT_FAMILY, MainMenu, useHandleLibrary } from "@excalidraw/excalidraw";
-import type { ExcalidrawImperativeAPI, ExcalidrawProps } from "@excalidraw/excalidraw/types";
+import {
+  Excalidraw,
+  FONT_FAMILY,
+  MainMenu,
+  useHandleLibrary,
+} from "@excalidraw/excalidraw";
+import type {
+  ExcalidrawImperativeAPI,
+  ExcalidrawProps,
+} from "@excalidraw/excalidraw/types";
 import "@excalidraw/excalidraw/index.css";
 import { personalLibrary } from "./library";
 import { RoomSession, type BoardCanvasProps } from "./room";
 import Navigator from "./Navigator";
+import { useTheme } from "../theme/ThemeProvider";
 import "./editor.css";
 
 function Canvas(props: BoardCanvasProps) {
+  const { resolvedMode } = useTheme();
   const { boardId, user, readOnly, template, onStatus } = props;
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const [editable, setEditable] = useState(false);
@@ -49,7 +59,8 @@ function Canvas(props: BoardCanvasProps) {
   }, [api, boardId, user.id, user.email, readOnly, template]);
 
   const changed = useMemo<NonNullable<ExcalidrawProps["onChange"]>>(
-    () => (elements, _state, files) => session.current?.changed(elements, files),
+    () => (elements, _state, files) =>
+      session.current?.changed(elements, files),
     [],
   );
   const pointer = useMemo<NonNullable<ExcalidrawProps["onPointerUpdate"]>>(
@@ -60,6 +71,7 @@ function Canvas(props: BoardCanvasProps) {
     <div className="board-drawing-surface">
       <Excalidraw
         name={props.boardTitle}
+        theme={resolvedMode}
         excalidrawAPI={setApi}
         viewModeEnabled={!editable}
         onChange={changed}
@@ -79,7 +91,7 @@ function Canvas(props: BoardCanvasProps) {
             changeViewBackgroundColor: false,
             loadScene: editable,
             clearCanvas: editable,
-            toggleTheme: true,
+            toggleTheme: false,
           },
         }}
       >
@@ -92,7 +104,9 @@ function Canvas(props: BoardCanvasProps) {
           {editable && (
             <MainMenu.Item
               onSelect={() =>
-                api?.updateScene({ appState: { openDialog: { name: "ttd", tab: "mermaid" } } })
+                api?.updateScene({
+                  appState: { openDialog: { name: "ttd", tab: "mermaid" } },
+                })
               }
             >
               Insert Mermaid diagram
@@ -101,11 +115,10 @@ function Canvas(props: BoardCanvasProps) {
           <MainMenu.DefaultItems.SearchMenu />
           <MainMenu.DefaultItems.CommandPalette />
           <MainMenu.DefaultItems.Help />
-          <MainMenu.DefaultItems.ToggleTheme />
           {editable && <MainMenu.DefaultItems.ClearCanvas />}
         </MainMenu>
       </Excalidraw>
-      {api && !accessLost && <Navigator api={api}/>}
+      {api && !accessLost && <Navigator api={api} />}
       {accessLost && (
         <div className="board-access-message" role="alert">
           <div>
@@ -122,5 +135,10 @@ function Canvas(props: BoardCanvasProps) {
 }
 
 export default function BoardCanvas(props: BoardCanvasProps) {
-  return <Canvas key={`${props.boardId}/${props.user.id}/${props.readOnly}`} {...props} />;
+  return (
+    <Canvas
+      key={`${props.boardId}/${props.user.id}/${props.readOnly}`}
+      {...props}
+    />
+  );
 }
