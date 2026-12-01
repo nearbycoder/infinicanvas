@@ -1,80 +1,149 @@
 # InfiniCanvas
 
-[Open InfiniCanvas](https://infinicanvas.click) to create a private workspace with an email address and password. Draw together on an infinite whiteboard or start with a flowchart, mind map, Kanban board, or architecture diagram.
+InfiniCanvas is a collaborative infinite whiteboard for people and their AI agents. Sketch by hand, lay out a product flow, or ask an agent to turn a written process into a diagram. Everyone works on the same editable shapes and connectors.
 
-In Account settings you can change your password and generate a single-use recovery code to keep in your password manager. A password reset signs out existing sessions and consumes the code.
+[Open InfiniCanvas](https://infinicanvas.click) · [Connect an agent](#connect-an-agent-with-mcp) · [Run locally](#run-locally) · [Architecture](#architecture)
 
-## On the canvas
+![The Release playbook open in InfiniCanvas, with labeled shapes and arrows mapping a release decision and its revision loop.](docs/images/editor.png)
 
-Open **Appearance** on the sign-in page, in your workspace, or in the board toolbar. Choose one of 20 palettes and use **Light**, **Dark**, or **System** to follow your device. Signed-in preferences sync to your account. Changing appearance updates your own view and preserves the colors saved in the drawing.
+An agent drew this release map through MCP. A teammate can open it in the browser, move the decision diamond, or leave a comment on the rollout plan.
 
-- Draw with shapes, text, images, freehand strokes, and bound connectors. Use frames, groups, alignment, layers, search, and undo/redo in the Excalidraw editor.
-- Insert a Mermaid diagram or reuse symbols from the diagram library. Import and export editable Excalidraw files, or export a picture as PNG or SVG.
-- Share a private invitation link with a specific email address. The recipient signs in with that address and accepts the invitation. Owners can grant edit or view access, change roles, and revoke access.
-- See collaborators’ cursors and edits as they work. Discuss the board in comment threads, reply, resolve, and reopen them.
-- Find boards by name and drawing thumbnail. Duplicate any board you can open to create a private copy of its drawing and images.
-- Create named versions and restore an earlier drawing. Restoring first saves a backup of the current drawing. Each board keeps its twelve most recent versions.
-- An open editor keeps pending changes in IndexedDB under the signed-in user and board. It retries after a connection interruption and shows the save state in the toolbar.
+## Start a board
 
-## Connect an AI agent
+1. Create an account with an email address and password. In **My workspace**, choose **New board** for a blank canvas, or start with a **Flowchart**, **Mind map**, **Kanban**, or **Architecture** template.
+2. Give the board a name and choose **Create board**. On a flowchart, drag a process box to a new position and watch its bound arrows follow.
+3. Return to the workspace using the InfiniCanvas mark in the editor. Find the board by name or thumbnail, switch between grid and list views, or use its actions menu to **Duplicate** it into a private copy.
 
-Open [Agent connections](https://infinicanvas.click/agents). The remote MCP server runs at `https://infinicanvas.click/mcp` using Streamable HTTP. Add the URL to your MCP client, sign in to InfiniCanvas, and choose read-only or read-and-edit access on the consent screen.
+![The workspace with the five board starters, drawing thumbnails, board search, and navigation for shared boards and agent connections.](docs/images/workspace.png)
 
-For Codex CLI:
+**Account recovery.** Open **Account settings** and generate a single-use recovery code to keep in your password manager. If you forget your password, choose **Reset password** on the sign-in page and enter that code. A password reset consumes the code and signs out existing sessions.
+
+## Draw and find your way
+
+| To | In the editor |
+| --- | --- |
+| Sketch or diagram | Draw freehand or use shapes, text, images, and arrows. Group related elements, align them, or put a group of ideas inside a frame. |
+| Move across a large board | Hold **Space** and drag to pan. Pinch or use **Ctrl/⌘ + scroll** to zoom. You can draw in any direction, including at negative coordinates. |
+| Find a distant idea | Open **Navigate** to search for an object, click the overview map, or enter world coordinates. **Fit drawing** shows the whole scene. **Go to origin** returns to `(0, 0)`. |
+| Start from existing work | Use the editor menu to load an editable Excalidraw file or choose **Insert Mermaid diagram**. The library holds reusable drawing symbols. |
+| Take work elsewhere | Save an editable Excalidraw file for later changes, or export a PNG or SVG for a document or presentation. |
+
+The editor remembers the camera position and zoom for each board in that browser. If the connection drops while a board is open, pending edits are kept in IndexedDB for that user and board and retried on reconnection. The toolbar shows when changes are **Saved**.
+
+## Collaborate and keep versions
+
+Boards start private. As the owner, open **Share**, enter your teammate’s email, select **Editor** or **Viewer**, and choose **Create invite**. Copy the invitation link and send it to them. They sign in with the matching email and select **Accept invitation**. An unused invitation expires after seven days.
+
+| Role | What they can do |
+| --- | --- |
+| Viewer | Open the drawing, inspect versions, make a private copy, and participate in comment threads. Viewers can resolve or reopen their own threads. |
+| Editor | Also draw, rename the board, save or restore versions, and resolve or reopen other threads. |
+| Owner | Also manage invitations, change or revoke access, and delete the board. |
+
+Collaborators see each other’s cursors and edits live. Open **Comments** to leave feedback, reply, or resolve a discussion. Before a review or a major change, open **History**, name the checkpoint, and choose **Save version**. Restoring a version updates the drawing for everyone and saves the current drawing as a backup first. The board keeps its twelve most recent versions, including restore backups.
+
+![A dark-mode review of the Release playbook, with a saved comment thread and a teammate’s reply.](docs/images/collaboration.png)
+
+## Appearance
+
+Open **Appearance** on the sign-in screen, in the workspace, or in the editor toolbar. Each of the **20 palettes** has a light and a dark version. Choose **System** to let the palette follow your device. A signed-in choice follows you across devices, and each collaborator can choose their own appearance. The colors saved in the drawing stay the same.
+
+![The Appearance picker showing all 20 palette previews and the System, Light, and Dark controls.](docs/images/appearance.png)
+
+## Connect an agent with MCP
+
+Add `https://infinicanvas.click/mcp` to a client that supports remote **Model Context Protocol (MCP)** servers using **Streamable HTTP**. When the client opens InfiniCanvas, sign in and grant read-only or read-and-edit access. The agent can work on the boards your account can access, within the role you hold on each board.
+
+In Codex CLI, register the server and start the sign-in flow.
 
 ```sh
 codex mcp add infinicanvas --url https://infinicanvas.click/mcp
 codex mcp login infinicanvas
 ```
 
-For clients configured with a static bearer token, generate a named personal token on the Agent connections page and set the client’s `Authorization` header to `Bearer <token>`. Personal tokens expire after 90 days. Connections can be revoked from that page at any time. Changing or recovering your password also revokes the account’s agent connections.
+Once connected, try asking your agent to draw a flow.
 
-Try asking your agent: “Create a board called Release flow. Draw Plan, Review, and Ship, connect them with arrows, and give me the board link.” Agent edits appear in open editors and remain editable by hand.
+> Create a board called Release flow. Draw rectangles labeled Plan and Ship with a bound arrow between them. Give me the board link so I can move the boxes and keep drawing.
 
-| Tool | Operation |
+| MCP tool | What it returns or changes |
 | --- | --- |
-| `list_boards` | Find accessible boards by name, with pagination. |
-| `create_board` | Create a private board and return its URL. |
-| `read_board` | Read drawing objects and their revisions in pages. |
-| `draw_elements` | Create, update, or delete shapes and text in atomic batches. Use stable object IDs for labels and bound connectors, and reuse the request ID when retrying. |
-| `rename_board` | Change the title of a board you can edit. |
+| `list_boards` | Search accessible boards by title. Pass the returned `nextOffset` as `offset` to continue. |
+| `create_board` | Create a blank private board and return its ID and browser URL. |
+| `read_board` | Read drawing objects, IDs, and revisions. Pass `nextCursor` as `cursor` for the next page. |
+| `draw_elements` | Create, update, or delete rectangles, ellipses, diamonds, text, lines, and arrows in one atomic batch of up to 100 operations. |
+| `rename_board` | Change the title of a board where the account has edit access. |
 
-The OAuth server supports dynamic client registration, authorization codes with S256 PKCE, and rotating refresh tokens. The effective permissions of every tool call are limited by both the connection scope and the user's current board role.
+<details>
+<summary>Example tool arguments for drawing a connected flow</summary>
 
-## Architecture
+Pass the following arguments to `draw_elements`, replacing `<board UUID>` with the ID returned by `create_board`. The arrow refers to the two shapes by ID so it stays attached when someone moves them.
 
-The production domain serves the React app on Vercel and forwards HTTP API requests to a Cloudflare Worker. The sign-in gateway authenticates the visitor IP it forwards so rate limits apply per visitor. The same Worker can also serve the built app directly.
+```json
+{
+  "boardId": "<board UUID>",
+  "requestId": "release-flow-1",
+  "operations": [
+    { "op": "create", "id": "plan", "type": "rectangle", "label": "Plan", "x": 0, "y": 0 },
+    { "op": "create", "id": "ship", "type": "rectangle", "label": "Ship", "x": 320, "y": 0 },
+    { "op": "create", "id": "plan-to-ship", "type": "arrow", "fromId": "plan", "toId": "ship" }
+  ]
+}
+```
 
-Cloudflare D1 stores accounts, salted PBKDF2 password hashes, hashed sessions and invitation tokens, board metadata, and permissions. A short-lived, single-use ticket establishes a browser WebSocket directly with the Worker without sending an account cookie across origins.
+Retry the same batch with the same request ID. The board retains retry receipts for seven days. When modifying someone’s existing work, read it first and include `expectedVersion` and `expectedVersionNonce` on an update or delete to detect an intervening edit.
 
-Each board has a SQLite-backed Durable Object. It serializes accepted element changes, stores image data in chunks, broadcasts updates over hibernatable WebSockets, and keeps board comments and versions. Element versions and nonces resolve concurrent changes deterministically. Removing access or signing out closes affected connections.
+</details>
 
-The canvas has no fixed page edges. Drag with Space to pan, or open **Navigate** to jump to an object or world coordinate, use the overview map, fit the drawing, or return to the origin. The editor remembers the camera separately for each user and board in that browser.
-
-Clients load boards in bounded WebSocket pages. There is no application-level 16 MiB limit on total board size. Device memory, numeric precision, and the [Cloudflare Durable Objects storage limits](https://developers.cloudflare.com/durable-objects/platform/limits/) still apply. Each embedded image can be up to 2 MiB and each element up to 512 KiB. Deleted elements retain revision information for synchronization. A board supports up to 500 comments and replies. Personal library customization is local to the browser.
+The OAuth server supports dynamic client registration, S256 PKCE, and rotating refresh tokens. For a client that uses a static bearer token, choose **Create personal token** in **Agent connections**, give it a name and an access level, and put it in the client’s secret settings as an `Authorization: Bearer <token>` header. Personal tokens expire after 90 days. You can revoke an individual connection at any time. Changing or recovering the account password revokes all its agent connections. [Manage agent connections](https://infinicanvas.click/agents)
 
 ## Run locally
 
-Use a current Node.js release (22.12 or newer) and npm.
+Use Node.js **22.12 or newer** and npm. Clone the repository and start the development server.
 
 ```sh
+git clone https://github.com/nearbycoder/infinicanvas.git
+cd infinicanvas
 npm ci
 cp .dev.vars.example .dev.vars
 npm run dev
 ```
 
-Open `http://localhost:8787`. The dev script builds the app, applies local D1 migrations, and starts Wrangler with a local Durable Object store. Rebuild after frontend edits. For frontend hot reload, keep Wrangler running, set `PUBLIC_APP_ORIGIN=http://localhost:5173` in the local vars, and run `npm run dev:ui` in a second terminal.
+Open [localhost:8787](http://localhost:8787) and create a local account. The dev command builds the frontend, applies migrations to a local D1 database, and starts Wrangler with local Durable Objects. Wrangler keeps this development data under `.wrangler/`. The local MCP endpoint is `http://localhost:8787/mcp`.
 
-## Check and deploy
+For frontend hot reload, set `PUBLIC_APP_ORIGIN="http://localhost:5173"` in `.dev.vars`, restart Wrangler, and run `npm run dev:ui` in a second terminal. Open [localhost:5173](http://localhost:5173) for the UI. For full-stack MCP/OAuth testing, use the default `localhost:8787` configuration.
 
-```sh
-npm run typecheck
-npm test
-npm run build
+| Check | Command |
+| --- | --- |
+| Type-check the React app and Worker | `npm run typecheck` |
+| Run Worker, Durable Object, OAuth, and MCP integration tests | `npm test` |
+| Build the frontend and bundle local editor fonts | `npm run build` |
+| Run browser workflows against the local server | `npx playwright install chromium`, then `npm run test:e2e` |
+
+The browser suite exercises two-person collaboration, account theme sync, agent authorization and revocation, and reopening a board larger than 16 MiB while another editor is drawing.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser · React and Excalidraw"] -->|"App and HTTPS API"| Edge["Vercel"]
+    Agent["MCP client"] -->|"Streamable HTTP and OAuth"| Edge
+    Edge -->|"Forward API requests"| Worker["Cloudflare Worker"]
+    Browser -->|"WebSocket with one-use ticket"| Worker
+    Worker -->|"Accounts, board list, access"| D1["Cloudflare D1"]
+    Worker -->|"Route by board ID"| Room["One Durable Object per board"]
+    Room --> Store["Board-local SQLite"]
 ```
 
-With the local server running, `npx playwright install chromium` and `npm run test:e2e` exercise signup, invitations, synchronized drawing, OAuth agent connections, distant canvas regions, and reopening a board larger than 16 MiB.
+- **Accounts and access.** D1 stores salted password hashes, hashed sessions and invitation tokens, board metadata, membership, appearance preferences, and agent grants. The Worker authenticates the caller before opening a board or serving an MCP tool. [Worker entry point](worker/index.ts) · [Database migrations](migrations/)
+- **Live editing.** The browser obtains a one-use ticket for a direct WebSocket connection to the Worker. Each board’s SQLite-backed Durable Object persists drawing changes, checks revisions, and broadcasts accepted edits over hibernatable WebSockets. Browser edits and MCP drawing batches use the same board storage. [Board room](worker/room.ts) · [MCP tools](worker/mcp.ts)
+- **Large drawings.** Joining clients load the scene in pages while live updates continue. The browser holds the loaded scene in memory. Available memory, numeric precision at extreme coordinates, and the Durable Object storage quota set practical limits. Individual images can be up to 2 MiB, serialized elements up to 512 KiB, and each board can hold 500 comments and replies in total. [Scene storage](worker/scene.ts) · [Cloudflare storage limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
 
-The checked-in Wrangler and Vercel configuration targets the published service. For another deployment, create a D1 database, replace its identifier in `wrangler.jsonc`, and change the origins in the Worker, Vercel rewrites, and sign-in gateway. Keep the same random `AUTH_PROXY_SECRET` in Cloudflare Worker secrets and Vercel production environment variables. A single-origin Worker deployment can omit the gateway.
+### Deploy your own instance
 
-`npm run deploy` applies outstanding remote migrations and deploys the Worker with its Durable Object binding and built assets. Deploy the Vercel project from the same revision with `vercel --prod`. Credentials and local state are excluded from Git.
+The checked-in configuration names the published InfiniCanvas resources. Point your copy at your own infrastructure before deploying.
+
+1. Create a Cloudflare D1 database with `npx wrangler d1 create <database-name>`. Set the database name and ID for the `DB` binding in [wrangler.jsonc](wrangler.jsonc). Choose your Worker name and set `PUBLIC_APP_ORIGIN` to the public app origin and `PUBLIC_SOCKET_ORIGIN` to the HTTPS origin serving the Worker’s WebSocket endpoint.
+2. For the Vercel frontend, replace the production Worker hostname in the [Vercel rewrites](vercel.json) and the [sign-in gateway](api/auth-gateway.mjs). Set the same random `AUTH_PROXY_SECRET` as a Worker secret and a Vercel production environment variable. The gateway uses it to authenticate the visitor IP used for rate limiting.
+3. Run `npm run deploy` to type-check, build, apply remote D1 migrations, and deploy the Worker with its Durable Object binding. Deploy the same revision of the frontend with `vercel --prod` from your linked Vercel project.
+
+For a single-origin deployment, the Worker can serve both the compiled app and its API. Use that origin for the app and socket settings and run the Worker deploy command in step 3.
