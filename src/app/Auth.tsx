@@ -213,6 +213,15 @@ export default function Auth({
                   {mode === "login" ? "Create an account" : "Sign in"}
                 </button>
               </p>
+              <p className="ic-switch-auth">
+                <a
+                  href="https://buymeacoffee.com/nearbycoder"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Buy me a coffee
+                </a>
+              </p>
             </div>
           </div>
         </section>
