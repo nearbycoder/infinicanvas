@@ -218,6 +218,7 @@ export default function Auth({
                   href="https://buymeacoffee.com/nearbycoder"
                   target="_blank"
                   rel="noreferrer"
+                  style={{ color: "inherit" }}
                 >
                   Buy me a coffee
                 </a>
